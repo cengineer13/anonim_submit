@@ -1,6 +1,11 @@
 const { pool } = require('../config/db');
 const { setFeedbackStatus } = require('./feedbackService');
-const { callTelegram, buildFeedbackMessage, ACTION_STATUSES } = require('./telegramService');
+const {
+  callTelegram,
+  buildFeedbackMessage,
+  canUseActions,
+  ACTION_STATUSES,
+} = require('./telegramService');
 
 const POLL_TIMEOUT_SECONDS = 50;
 const RETRY_DELAY_MS = 5000;
@@ -29,7 +34,7 @@ async function handleCallback(token, query) {
 
   const match = /^fb:(\d{1,10}):([a-z])$/.exec(query.data || '');
   const status = match && ACTION_STATUSES[match[2]];
-  if (!status) return answer('Noma’lum tugma.');
+  if (!status) return answer('Bu tugma endi ishlatilmaydi.');
 
   const { rows } = await pool.query('SELECT telegram_admin_ids FROM settings WHERE id = 1');
   const allowedIds = parseAdminIds(rows[0]?.telegram_admin_ids) || [];
@@ -105,9 +110,11 @@ function stopTelegramActions() {
  */
 async function refreshTelegramActions() {
   const { rows } = await pool.query(
-    'SELECT telegram_actions_enabled, telegram_bot_token FROM settings WHERE id = 1'
+    'SELECT telegram_enabled, telegram_bot_token, bot_api_token_hash FROM settings WHERE id = 1'
   );
-  const token = rows[0]?.telegram_actions_enabled ? rows[0].telegram_bot_token.trim() : '';
+  const settings = rows[0];
+  const savedToken = settings?.telegram_enabled ? settings.telegram_bot_token.trim() : '';
+  const token = canUseActions(savedToken, settings?.bot_api_token_hash) ? savedToken : '';
   if (current && current.token === token) return;
   stopTelegramActions();
   if (!token) return;
@@ -115,19 +122,8 @@ async function refreshTelegramActions() {
   poll(current);
 }
 
-/**
- * Button presses are read with getUpdates, which Telegram refuses while a webhook is set.
- */
-async function assertBotCanPoll(token) {
-  const { result } = await callTelegram(token, 'getWebhookInfo', {});
-  if (result.url) {
-    throw new Error('bu bot boshqa dasturga (webhook) ulangan. Guruh uchun alohida bot ishlating.');
-  }
-}
-
 module.exports = {
   parseAdminIds,
   refreshTelegramActions,
   stopTelegramActions,
-  assertBotCanPoll,
 };

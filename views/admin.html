@@ -380,30 +380,6 @@
       gap: 0.5rem;
     }
 
-    .tab-row {
-      display: flex;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-      margin-bottom: 1rem;
-    }
-
-    .tab-btn {
-      min-height: 38px;
-      padding: 0.45rem 0.95rem;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #ffffff;
-      color: var(--muted);
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .tab-btn[aria-selected="true"] {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #ffffff;
-    }
-
     /* Feedback cards */
     .cards-stack {
       display: flex;
@@ -455,6 +431,11 @@
       font-weight: 700;
     }
 
+    .section-hint { margin: -0.5rem 0 1rem; color: var(--muted); font-size: 0.9rem; }
+    .bulk-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
+    .bulk-bar[hidden] { display: none; }
+    .bulk-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .feedback-select { width: 1.15rem; height: 1.15rem; margin: 0; cursor: pointer; }
     .badge-source-bot { background: #ecfeff; color: #0e7490; border: 1px solid #a5f3fc; }
     .badge-type-Shikoyat { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
     .badge-type-Taklif { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
@@ -731,7 +712,9 @@
           </div>
           <nav class="nav-list">
             <button type="button" class="nav-btn" data-nav="active" aria-current="page">📥 Murojaatlar</button>
-            <button type="button" class="nav-btn" data-nav="archive">📦 Arxiv va Foydasiz</button>
+            <button type="button" class="nav-btn" data-nav="reviewed">✅ Ko‘rib chiqilganlar</button>
+            <button type="button" class="nav-btn" data-nav="archive">📦 Arxiv</button>
+            <button type="button" class="nav-btn" data-nav="useless">🚫 Foydasiz</button>
             <button type="button" class="nav-btn" data-nav="stats">📊 Statistika</button>
             <button type="button" class="nav-btn" data-nav="report">📑 Hisobot (Excel)</button>
             <button type="button" class="nav-btn" data-nav="settings">⚙️ Sozlamalar</button>
@@ -744,123 +727,13 @@
       </aside>
 
       <main class="main-area">
-        <!-- 1. ACTIVE FEEDBACKS -->
-        <section id="sec-active" class="dashboard-section">
-          <div class="section-header">
-            <h2>Murojaatlar</h2>
-            <span id="activeTotalBadge" class="badge badge-type-Taklif">Jami: 0</span>
-          </div>
+        <!-- 1-4. FEEDBACK LISTS (filled from #listTemplate) -->
+        <section id="sec-active" class="dashboard-section"></section>
+        <section id="sec-reviewed" class="dashboard-section" hidden></section>
+        <section id="sec-archive" class="dashboard-section" hidden></section>
+        <section id="sec-useless" class="dashboard-section" hidden></section>
 
-          <div class="panel-card">
-            <search>
-              <form id="activeFilterForm" class="filter-grid">
-                <div class="field">
-                  <label for="activeSearch">Qidiruv (matn bo‘yicha)</label>
-                  <input id="activeSearch" type="search" class="input-control" placeholder="Kalit so‘z..." autocorrect="off" spellcheck="false">
-                </div>
-                <div class="field">
-                  <label for="activeType">Kategoriya</label>
-                  <select id="activeType" class="select-control">
-                    <option value="">Hammasi</option>
-                    <option value="Shikoyat">Shikoyat</option>
-                    <option value="Taklif">Taklif</option>
-                    <option value="Boshqa">Boshqa</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label for="activeStatus">Holati</label>
-                  <select id="activeStatus" class="select-control">
-                    <option value="">Barcha faollar</option>
-                    <option value="Yangi">Yangi</option>
-                    <option value="Ko‘rib chiqildi">Ko‘rib chiqildi</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label for="activeYear">Yil</label>
-                  <select id="activeYear" class="select-control"></select>
-                </div>
-                <div class="field">
-                  <label for="activeMonth">Oy</label>
-                  <select id="activeMonth" class="select-control"></select>
-                </div>
-                <div class="field">
-                  <label for="activeStartDate">Dan (boshlanish)</label>
-                  <input id="activeStartDate" type="date" class="input-control">
-                </div>
-                <div class="field">
-                  <label for="activeEndDate">Gacha (tugash)</label>
-                  <input id="activeEndDate" type="date" class="input-control">
-                </div>
-                <div class="field filter-actions">
-                  <button type="submit" class="btn btn-primary" style="flex:1;">Qidirish</button>
-                  <button type="button" id="activeResetBtn" class="btn btn-secondary">Tozalash</button>
-                </div>
-              </form>
-            </search>
-          </div>
-
-          <div id="activeList" class="cards-stack"></div>
-          <div id="activePagination" class="pagination"></div>
-        </section>
-
-        <!-- 2. ARCHIVE & USELESS -->
-        <section id="sec-archive" class="dashboard-section" hidden>
-          <div class="section-header">
-            <h2>Arxiv va Foydasiz</h2>
-            <span id="archiveTotalBadge" class="badge badge-status-Arxivlandi">Jami: 0</span>
-          </div>
-
-          <div class="tab-row" role="tablist" aria-label="Arxiv turlari">
-            <button type="button" class="tab-btn" role="tab" data-archive-tab="" aria-selected="true">Barchasi</button>
-            <button type="button" class="tab-btn" role="tab" data-archive-tab="Arxivlandi" aria-selected="false">Arxivlangan</button>
-            <button type="button" class="tab-btn" role="tab" data-archive-tab="Foydasiz" aria-selected="false">Foydasiz</button>
-          </div>
-
-          <div class="panel-card">
-            <search>
-              <form id="archiveFilterForm" class="filter-grid">
-                <div class="field">
-                  <label for="archiveSearch">Qidiruv (matn bo‘yicha)</label>
-                  <input id="archiveSearch" type="search" class="input-control" placeholder="Kalit so‘z..." autocorrect="off" spellcheck="false">
-                </div>
-                <div class="field">
-                  <label for="archiveType">Kategoriya</label>
-                  <select id="archiveType" class="select-control">
-                    <option value="">Hammasi</option>
-                    <option value="Shikoyat">Shikoyat</option>
-                    <option value="Taklif">Taklif</option>
-                    <option value="Boshqa">Boshqa</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label for="archiveYear">Yil</label>
-                  <select id="archiveYear" class="select-control"></select>
-                </div>
-                <div class="field">
-                  <label for="archiveMonth">Oy</label>
-                  <select id="archiveMonth" class="select-control"></select>
-                </div>
-                <div class="field">
-                  <label for="archiveStartDate">Dan (boshlanish)</label>
-                  <input id="archiveStartDate" type="date" class="input-control">
-                </div>
-                <div class="field">
-                  <label for="archiveEndDate">Gacha (tugash)</label>
-                  <input id="archiveEndDate" type="date" class="input-control">
-                </div>
-                <div class="field filter-actions">
-                  <button type="submit" class="btn btn-primary" style="flex:1;">Qidirish</button>
-                  <button type="button" id="archiveResetBtn" class="btn btn-secondary">Tozalash</button>
-                </div>
-              </form>
-            </search>
-          </div>
-
-          <div id="archiveList" class="cards-stack"></div>
-          <div id="archivePagination" class="pagination"></div>
-        </section>
-
-        <!-- 3. STATISTICS -->
+        <!-- 5. STATISTICS -->
         <section id="sec-stats" class="dashboard-section" hidden>
           <div class="section-header">
             <h2>Statistika</h2>
@@ -915,7 +788,7 @@
           </div>
         </section>
 
-        <!-- 4. REPORT (EXCEL) -->
+        <!-- 6. REPORT (EXCEL) -->
         <section id="sec-report" class="dashboard-section" hidden>
           <div class="section-header">
             <h2>Hisobot (Excel)</h2>
@@ -962,7 +835,8 @@
                 <label>Holati</label>
                 <div class="checkbox-group">
                   <label class="check-label"><input type="checkbox" id="repStatusAll" checked> Hammasi</label>
-                  <label class="check-label"><input type="checkbox" class="rep-status-cb" value="Yangi,Ko‘rib chiqildi" checked> Faol (Yangi / Ko‘rib chiqildi)</label>
+                  <label class="check-label"><input type="checkbox" class="rep-status-cb" value="Yangi" checked> Yangi</label>
+                  <label class="check-label"><input type="checkbox" class="rep-status-cb" value="Ko‘rib chiqildi" checked> Ko‘rib chiqilgan</label>
                   <label class="check-label"><input type="checkbox" class="rep-status-cb" value="Arxivlandi" checked> Arxivlangan</label>
                   <label class="check-label"><input type="checkbox" class="rep-status-cb" value="Foydasiz" checked> Foydasiz</label>
                 </div>
@@ -992,7 +866,7 @@
           </div>
         </section>
 
-        <!-- 5. SETTINGS -->
+        <!-- 7. SETTINGS -->
         <section id="sec-settings" class="dashboard-section" hidden>
           <div class="section-header">
             <h2>Sozlamalar</h2>
@@ -1017,16 +891,10 @@
                   <input id="setTelegramChatId" type="text" class="input-control" placeholder="-1001234567890" autocorrect="off" spellcheck="false">
                 </div>
                 <div class="field">
-                  <label class="check-label">
-                    <input id="setTelegramActionsEnabled" type="checkbox">
-                    <span>Guruh xabarlarida holat tugmalarini chiqarish</span>
-                  </label>
-                </div>
-                <div class="field">
                   <label for="setTelegramAdminIds">Tugmalarni bosa oladiganlarning Telegram ID raqami (vergul bilan)</label>
                   <input id="setTelegramAdminIds" type="text" class="input-control" placeholder="123456789, 987654321" autocomplete="off" spellcheck="false" aria-describedby="telegramAdminIdsHint">
                   <div id="telegramAdminIdsHint" style="font-size:0.8rem; color:var(--muted); margin-top:0.35rem;">
-                    ID raqamingizni bilish uchun guruhdagi tugmani bosing: ruxsat bo‘lmasa, bot uni ko‘rsatadi.
+                    Guruhdagi “Ko‘rib chiqildi” va “Foydasiz” tugmalari faqat shu ID egalarida ishlaydi. ID raqamni bilish uchun guruhdagi tugmani bosing: ruxsat bo‘lmasa, bot uni ko‘rsatadi.
                   </div>
                 </div>
                 <button type="button" id="testTelegramBtn" class="btn btn-secondary">📨 Test xabar yuborish</button>
@@ -1107,6 +975,65 @@
     </div>
   </div>
 
+  <!-- Shared markup of the feedback menus; {s} is replaced with the section name -->
+  <template id="listTemplate">
+          <div class="section-header">
+            <h2 id="{s}Title"></h2>
+            <span id="{s}TotalBadge" class="badge">Jami: 0</span>
+          </div>
+          <p id="{s}Hint" class="section-hint" hidden></p>
+
+          <div class="panel-card">
+            <search>
+              <form id="{s}FilterForm" class="filter-grid">
+                <div class="field">
+                  <label for="{s}Search">Qidiruv (matn bo‘yicha)</label>
+                  <input id="{s}Search" type="search" class="input-control" placeholder="Kalit so‘z..." autocorrect="off" spellcheck="false">
+                </div>
+                <div class="field">
+                  <label for="{s}Type">Kategoriya</label>
+                  <select id="{s}Type" class="select-control">
+                    <option value="">Hammasi</option>
+                    <option value="Shikoyat">Shikoyat</option>
+                    <option value="Taklif">Taklif</option>
+                    <option value="Boshqa">Boshqa</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="{s}Year">Yil</label>
+                  <select id="{s}Year" class="select-control"></select>
+                </div>
+                <div class="field">
+                  <label for="{s}Month">Oy</label>
+                  <select id="{s}Month" class="select-control"></select>
+                </div>
+                <div class="field">
+                  <label for="{s}StartDate">Dan (boshlanish)</label>
+                  <input id="{s}StartDate" type="date" class="input-control">
+                </div>
+                <div class="field">
+                  <label for="{s}EndDate">Gacha (tugash)</label>
+                  <input id="{s}EndDate" type="date" class="input-control">
+                </div>
+                <div class="field filter-actions">
+                  <button type="submit" class="btn btn-primary" style="flex:1;">Qidirish</button>
+                  <button type="button" id="{s}ResetBtn" class="btn btn-secondary">Tozalash</button>
+                </div>
+              </form>
+            </search>
+          </div>
+
+          <div id="{s}BulkBar" class="bulk-bar" hidden>
+            <label class="check-label"><input id="{s}SelectAll" type="checkbox"> Sahifadagilarning barchasini tanlash</label>
+            <div class="bulk-actions">
+              <button type="button" id="{s}DeleteSelectedBtn" class="btn btn-danger" disabled>🗑 Tanlanganlarni o‘chirish</button>
+              <button type="button" id="{s}DeleteAllBtn" class="btn btn-danger">🗑 Barchasini o‘chirish</button>
+            </div>
+          </div>
+          <div id="{s}List" class="cards-stack"></div>
+          <div id="{s}Pagination" class="pagination"></div>
+  </template>
+
   <script>
     (function () {
       const TOKEN_KEY = 'kiuf_admin_jwt';
@@ -1124,12 +1051,24 @@
       const sidebar = document.getElementById('sidebar');
       const mobileMenuBtn = document.getElementById('mobileMenuBtn');
 
-      const state = {
-        currentSection: 'active',
-        activePage: 1,
-        archivePage: 1,
-        archiveStatusTab: '',
+      const LISTS = {
+        active: { title: 'Murojaatlar', badge: 'badge-status-Yangi' },
+        reviewed: {
+          title: 'Ko‘rib chiqilganlar',
+          badge: 'badge-status-reviewed',
+          hint: 'Ko‘rib chiqilganiga 6 oy bo‘lgan murojaatlar avtomatik ravishda Arxivga o‘tadi.',
+        },
+        archive: { title: 'Arxiv', badge: 'badge-status-Arxivlandi', deletable: true },
+        useless: { title: 'Foydasiz', badge: 'badge-status-Foydasiz', deletable: true },
       };
+
+      // Per list: current page, filter and total of the list on screen, IDs ticked for deletion
+      const state = { currentSection: 'active' };
+      Object.keys(LISTS).forEach((section) => {
+        state[section] = { page: 1, filter: {}, total: 0, selected: new Set(), request: 0 };
+      });
+
+      const listEl = (section, name) => document.getElementById(section + name);
 
       function getToken() {
         return localStorage.getItem(TOKEN_KEY) || '';
@@ -1196,50 +1135,42 @@
         }
       }
 
-      function populateYearSelect(sel, years, defaultYear, selectedValue) {
-        const list = Array.isArray(years) && years.length > 0 ? years : [defaultYear];
-        const targetVal = selectedValue !== undefined ? String(selectedValue) : String(defaultYear);
-        sel.innerHTML = '';
-
-        list.forEach((y) => {
-          const opt = document.createElement('option');
-          opt.value = String(y);
-          opt.textContent = String(y);
-          if (y === defaultYear) opt.defaultSelected = true;
-          sel.appendChild(opt);
-        });
-
-        const allOpt = document.createElement('option');
-        allOpt.value = '';
-        allOpt.textContent = 'Barcha yillar';
-        sel.appendChild(allOpt);
-
-        const hasTarget = Array.from(sel.options).some((o) => o.value === targetVal);
-        sel.value = hasTarget ? targetVal : String(defaultYear);
+      function populateYearSelect(sel, years) {
+        const selected = sel.value;
+        sel.replaceChildren(new Option('Barcha yillar', '', true));
+        years.forEach((y) => sel.add(new Option(String(y), String(y))));
+        sel.value = selected;
+        if (sel.selectedIndex === -1) sel.value = '';
       }
 
-      // Populate Year & Month select options
-      function initDateSelects() {
-        const currentYear = getTashkentCurrentYear();
-        const yearSelects = [document.getElementById('activeYear'), document.getElementById('archiveYear')];
-        yearSelects.forEach((sel) => {
-          populateYearSelect(sel, [currentYear], currentYear, String(currentYear));
-        });
+      // Builds the four feedback menus from the shared template
+      function initLists() {
+        const template = document.getElementById('listTemplate').innerHTML;
+        Object.entries(LISTS).forEach(([section, config]) => {
+          document.getElementById('sec-' + section).innerHTML = template.replaceAll('{s}', section);
+          listEl(section, 'Title').textContent = config.title;
+          listEl(section, 'TotalBadge').classList.add(config.badge);
+          if (config.hint) {
+            listEl(section, 'Hint').textContent = config.hint;
+            listEl(section, 'Hint').hidden = false;
+          }
 
-        const monthSelects = [document.getElementById('activeMonth'), document.getElementById('archiveMonth')];
-        monthSelects.forEach((sel) => {
-          sel.innerHTML = '';
-          const allOpt = document.createElement('option');
-          allOpt.value = '';
-          allOpt.textContent = 'Barcha oylar';
-          allOpt.defaultSelected = true;
-          sel.appendChild(allOpt);
-          MONTHS_UZ.forEach((name, idx) => {
-            const opt = document.createElement('option');
-            opt.value = String(idx + 1);
-            opt.textContent = name;
-            sel.appendChild(opt);
+          populateYearSelect(listEl(section, 'Year'), [getTashkentCurrentYear()]);
+          const monthSelect = listEl(section, 'Month');
+          monthSelect.add(new Option('Barcha oylar', '', true));
+          MONTHS_UZ.forEach((name, idx) => monthSelect.add(new Option(name, String(idx + 1))));
+
+          listEl(section, 'FilterForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            state[section].page = 1;
+            loadFeedbacks(section);
           });
+          listEl(section, 'ResetBtn').addEventListener('click', () => {
+            listEl(section, 'FilterForm').reset();
+            state[section].page = 1;
+            loadFeedbacks(section);
+          });
+          if (config.deletable) bindBulkDelete(section);
         });
       }
 
@@ -1303,8 +1234,7 @@
       });
 
       function loadSection(section) {
-        if (section === 'active') loadFeedbacks('active');
-        else if (section === 'archive') loadFeedbacks('archive');
+        if (LISTS[section]) loadFeedbacks(section);
         else if (section === 'stats') loadStats();
         else if (section === 'report') loadReportPreview();
         else if (section === 'settings') loadSettings();
@@ -1363,13 +1293,32 @@
         actions.className = 'feedback-actions';
 
         if (section === 'active') {
-          if (item.status !== 'Ko‘rib chiqildi') {
-            actions.appendChild(createStatusBtn(item.id, 'Ko‘rib chiqildi', '✓ Ko‘rib chiqildi', 'btn btn-success', section));
-          }
-          actions.appendChild(createStatusBtn(item.id, 'Arxivlandi', '📦 Arxivlash', 'btn btn-archive', section));
+          actions.appendChild(createStatusBtn(item.id, 'Ko‘rib chiqildi', '✓ Ko‘rib chiqildi', 'btn btn-success', section));
           actions.appendChild(createStatusBtn(item.id, 'Foydasiz', '🚫 Foydasiz', 'btn btn-danger', section));
         } else {
-          actions.appendChild(createStatusBtn(item.id, 'Yangi', '↩ Faolga qaytarish', 'btn btn-archive', section));
+          actions.appendChild(createStatusBtn(item.id, 'Yangi', '↩ Murojaatlarga qaytarish', 'btn btn-archive', section));
+        }
+
+        if (LISTS[section].deletable) {
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.className = 'feedback-select';
+          checkbox.setAttribute('aria-label', 'O‘chirish uchun tanlash');
+          checkbox.addEventListener('change', () => {
+            if (checkbox.checked) state[section].selected.add(item.id);
+            else state[section].selected.delete(item.id);
+            updateBulkBar(section);
+          });
+          badges.prepend(checkbox);
+
+          const deleteBtn = document.createElement('button');
+          deleteBtn.type = 'button';
+          deleteBtn.className = 'btn btn-danger';
+          deleteBtn.textContent = '🗑 O‘chirish';
+          deleteBtn.addEventListener('click', () => {
+            deleteFeedbacks(section, { ids: [item.id] }, 'Bu murojaat bazadan butunlay o‘chiriladi. Davom etasizmi?', deleteBtn);
+          });
+          actions.appendChild(deleteBtn);
         }
 
         sideCol.append(dateSpan, actions);
@@ -1390,14 +1339,67 @@
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ status: newStatus }),
             });
-            if (res.ok) {
-              loadFeedbacks(section);
-            }
+            if (!res.ok) throw new Error('Status update failed');
+            loadFeedbacks(section);
           } catch (_e) {
             btn.disabled = false;
+            if (getToken()) alert('Holatni o‘zgartirishda xatolik yuz berdi. Qayta urinib ko‘ring.');
           }
         });
         return btn;
+      }
+
+      // Permanent deletion (Arxiv and Foydasiz only)
+      function updateBulkBar(section) {
+        const { selected, total } = state[section];
+        const boxes = Array.from(listEl(section, 'List').querySelectorAll('.feedback-select'));
+        const selectAll = listEl(section, 'SelectAll');
+        listEl(section, 'BulkBar').hidden = boxes.length === 0;
+        selectAll.checked = boxes.length > 0 && selected.size === boxes.length;
+        selectAll.indeterminate = selected.size > 0 && selected.size < boxes.length;
+        const selectedBtn = listEl(section, 'DeleteSelectedBtn');
+        selectedBtn.disabled = selected.size === 0;
+        selectedBtn.textContent = '🗑 Tanlanganlarni o‘chirish' + (selected.size ? ' (' + selected.size + ')' : '');
+        listEl(section, 'DeleteAllBtn').textContent = '🗑 Barchasini o‘chirish (' + total + ')';
+      }
+
+      function bindBulkDelete(section) {
+        listEl(section, 'SelectAll').addEventListener('change', (e) => {
+          const { checked } = e.target;
+          listEl(section, 'List').querySelectorAll('.feedback-select').forEach((box) => {
+            if (box.checked !== checked) box.click();
+          });
+        });
+        listEl(section, 'DeleteSelectedBtn').addEventListener('click', (e) => {
+          const ids = Array.from(state[section].selected);
+          deleteFeedbacks(section, { ids }, 'Tanlangan ' + ids.length + ' ta murojaat bazadan butunlay o‘chiriladi. Davom etasizmi?', e.currentTarget);
+        });
+        listEl(section, 'DeleteAllBtn').addEventListener('click', (e) => {
+          const { filter, total } = state[section];
+          const scope = Object.keys(filter).length
+            ? 'Filtrga mos barcha ' + total + ' ta murojaat'
+            : '“' + LISTS[section].title + '” bo‘limidagi barcha ' + total + ' ta murojaat';
+          deleteFeedbacks(section, { all: true, filter, expectedTotal: total }, scope + ' (boshqa sahifalardagilar ham) bazadan butunlay o‘chiriladi. Davom etasizmi?', e.currentTarget);
+        });
+      }
+
+      async function deleteFeedbacks(section, body, question, btn) {
+        if (!confirm(question)) return;
+        btn.disabled = true;
+        try {
+          const res = await apiFetch('/api/admin/feedbacks/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(Object.assign({ section }, body)),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) alert(data.message || 'O‘chirishda xatolik yuz berdi.');
+        } catch (_e) {
+          if (getToken()) alert('Server bilan bog‘lanishda xatolik.');
+        } finally {
+          btn.disabled = false;
+        }
+        if (getToken()) loadFeedbacks(section);
       }
 
       function renderPagination(container, page, totalPages, total, onPageChange) {
@@ -1431,105 +1433,67 @@
         container.append(info, controls);
       }
 
-      async function loadFeedbacks(section) {
-        const isActive = section === 'active';
-        const listEl = document.getElementById(isActive ? 'activeList' : 'archiveList');
-        const pagEl = document.getElementById(isActive ? 'activePagination' : 'archivePagination');
-        const badgeEl = document.getElementById(isActive ? 'activeTotalBadge' : 'archiveTotalBadge');
-
-        const params = new URLSearchParams({
-          section,
-          page: String(isActive ? state.activePage : state.archivePage),
-          limit: '20',
-        });
-
-        const searchVal = document.getElementById(isActive ? 'activeSearch' : 'archiveSearch').value.trim();
-        const typeVal = document.getElementById(isActive ? 'activeType' : 'archiveType').value;
-        const yearSelect = document.getElementById(isActive ? 'activeYear' : 'archiveYear');
-        const yearVal = yearSelect.value;
-        const monthVal = document.getElementById(isActive ? 'activeMonth' : 'archiveMonth').value;
-        const startDateVal = document.getElementById(isActive ? 'activeStartDate' : 'archiveStartDate').value;
-        const endDateVal = document.getElementById(isActive ? 'activeEndDate' : 'archiveEndDate').value;
-        const statusVal = isActive
-          ? document.getElementById('activeStatus').value
-          : state.archiveStatusTab;
-
-        if (searchVal) params.set('search', searchVal);
-        if (typeVal) params.set('type', typeVal);
-        if (statusVal) params.set('status', statusVal);
-        if (startDateVal || endDateVal) {
-          if (startDateVal) params.set('startDate', startDateVal);
-          if (endDateVal) params.set('endDate', endDateVal);
+      function readFilter(section) {
+        const value = (name) => listEl(section, name).value.trim();
+        const filter = { search: value('Search'), type: value('Type') };
+        if (value('StartDate') || value('EndDate')) {
+          filter.startDate = value('StartDate');
+          filter.endDate = value('EndDate');
         } else {
-          if (yearVal) params.set('year', yearVal);
-          if (monthVal) params.set('month', monthVal);
+          filter.year = value('Year');
+          filter.month = value('Month');
         }
+        return Object.fromEntries(Object.entries(filter).filter(([, val]) => val));
+      }
 
-        listEl.innerHTML = '<div class="empty-state">Yuklanmoqda...</div>';
+      async function loadFeedbacks(section) {
+        const list = state[section];
+        const cards = listEl(section, 'List');
+        const pagination = listEl(section, 'Pagination');
+        const filter = readFilter(section);
+        const params = new URLSearchParams(Object.assign({ section, page: String(list.page), limit: '20' }, filter));
+        list.request += 1;
+        const { request } = list;
+
+        listEl(section, 'BulkBar').hidden = true;
+        cards.innerHTML = '<div class="empty-state">Yuklanmoqda...</div>';
 
         try {
           const res = await apiFetch('/api/admin/feedbacks?' + params.toString());
+          if (!res.ok) throw new Error('List failed');
           const data = await res.json();
-          if (Array.isArray(data.availableYears) && data.currentYear) {
-            populateYearSelect(yearSelect, data.availableYears, data.currentYear, yearVal);
-          }
-          badgeEl.textContent = 'Jami: ' + (data.total || 0);
-          listEl.innerHTML = '';
+          if (request !== list.request) return;
 
-          if (!data.items || data.items.length === 0) {
-            listEl.innerHTML = '<div class="empty-state">Tanlangan mezonlar bo‘yicha murojaat topilmadi.</div>';
-            pagEl.innerHTML = '';
+          // The last page can disappear after deleting or moving its feedbacks
+          if (data.page > data.totalPages) {
+            list.page = data.totalPages;
+            loadFeedbacks(section);
             return;
           }
 
-          data.items.forEach((item) => {
-            listEl.appendChild(renderFeedbackCard(item, section));
-          });
+          populateYearSelect(listEl(section, 'Year'), data.availableYears);
+          listEl(section, 'TotalBadge').textContent = 'Jami: ' + data.total;
+          list.filter = filter;
+          list.total = data.total;
+          list.selected.clear();
 
-          renderPagination(pagEl, data.page, data.totalPages, data.total, (nextPage) => {
-            if (isActive) state.activePage = nextPage;
-            else state.archivePage = nextPage;
+          if (data.items.length === 0) {
+            cards.innerHTML = '<div class="empty-state">Murojaat topilmadi.</div>';
+          } else {
+            cards.replaceChildren(...data.items.map((item) => renderFeedbackCard(item, section)));
+          }
+          if (LISTS[section].deletable) updateBulkBar(section);
+
+          renderPagination(pagination, data.page, data.totalPages, data.total, (nextPage) => {
+            list.page = nextPage;
             loadFeedbacks(section);
           });
         } catch (_e) {
-          listEl.innerHTML = '<div class="empty-state">Ma’lumotlarni yuklashda xatolik yuz berdi.</div>';
+          if (request !== list.request) return;
+          cards.innerHTML = '<div class="empty-state">Ma’lumotlarni yuklashda xatolik yuz berdi.</div>';
+          pagination.innerHTML = '';
         }
       }
-
-      document.getElementById('activeFilterForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        state.activePage = 1;
-        loadFeedbacks('active');
-      });
-
-      document.getElementById('activeResetBtn').addEventListener('click', () => {
-        document.getElementById('activeFilterForm').reset();
-        state.activePage = 1;
-        loadFeedbacks('active');
-      });
-
-      document.getElementById('archiveFilterForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        state.archivePage = 1;
-        loadFeedbacks('archive');
-      });
-
-      document.getElementById('archiveResetBtn').addEventListener('click', () => {
-        document.getElementById('archiveFilterForm').reset();
-        state.archivePage = 1;
-        loadFeedbacks('archive');
-      });
-
-      document.querySelectorAll('[data-archive-tab]').forEach((tab) => {
-        tab.addEventListener('click', () => {
-          state.archiveStatusTab = tab.dataset.archiveTab;
-          state.archivePage = 1;
-          document.querySelectorAll('[data-archive-tab]').forEach((t) => {
-            t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
-          });
-          loadFeedbacks('archive');
-        });
-      });
 
       // Statistics
       async function loadStats() {
@@ -1811,7 +1775,6 @@
           ? 'Saqlangan: ' + settings.telegram_bot_token_masked
           : '123456:ABC-DEF...';
         document.getElementById('setTelegramChatId').value = settings.telegram_chat_id || '';
-        document.getElementById('setTelegramActionsEnabled').checked = Boolean(settings.telegram_actions_enabled);
         document.getElementById('setTelegramAdminIds').value = settings.telegram_admin_ids || '';
         document.getElementById('setBotApiEnabled').checked = Boolean(settings.bot_api_enabled);
         const botTokenInput = document.getElementById('setBotApiToken');
@@ -1852,7 +1815,6 @@
           telegram_enabled: document.getElementById('setTelegramEnabled').checked,
           telegram_bot_token: document.getElementById('setTelegramToken').value.trim(),
           telegram_chat_id: document.getElementById('setTelegramChatId').value.trim(),
-          telegram_actions_enabled: document.getElementById('setTelegramActionsEnabled').checked,
           telegram_admin_ids: document.getElementById('setTelegramAdminIds').value.trim(),
           bot_api_enabled: document.getElementById('setBotApiEnabled').checked,
           bot_api_token: document.getElementById('setBotApiToken').value.trim(),
@@ -1929,7 +1891,7 @@
       });
 
       // Boot
-      initDateSelects();
+      initLists();
       if (getToken()) {
         showDashboard();
       } else {

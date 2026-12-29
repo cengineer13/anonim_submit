@@ -4,8 +4,9 @@ const {
   pool,
   FEEDBACK_TYPES,
   FEEDBACK_STATUSES,
-  ACTIVE_STATUSES,
-  ARCHIVE_STATUSES,
+  MANUAL_STATUSES,
+  SECTION_STATUSES,
+  DELETABLE_SECTIONS,
   normalizeStatus,
 } = require('../config/db');
 const {
@@ -16,7 +17,11 @@ const {
   toTashkentEndOfDay,
   getPeriodBounds,
 } = require('../services/timeService');
-const { sendTestTelegramMessage } = require('../services/telegramService');
+const {
+  sendTestTelegramMessage,
+  canUseActions,
+  assertBotCanPoll,
+} = require('../services/telegramService');
 const { generateFeedbackExcelBuffer } = require('../services/excelService');
 const { setCachedRateLimitMax } = require('../middlewares/rateLimiter');
 const { isValidAdminPath, setCachedAdminPath } = require('../services/adminPathService');
@@ -24,14 +29,9 @@ const {
   isValidBotToken,
   hashBotToken,
   getBotTokenHint,
-  matchesBotToken,
 } = require('../services/botApiService');
 const { setFeedbackStatus } = require('../services/feedbackService');
-const {
-  parseAdminIds,
-  refreshTelegramActions,
-  assertBotCanPoll,
-} = require('../services/telegramActionsService');
+const { parseAdminIds, refreshTelegramActions } = require('../services/telegramActionsService');
 
 const USERNAME_REGEX = /^[A-Za-z0-9._@-]{3,50}$/;
 const MIN_PASSWORD_LENGTH = 8;
@@ -63,7 +63,6 @@ function toPublicSettings(row) {
     admin_path: row.admin_path,
     bot_api_enabled: row.bot_api_enabled,
     bot_api_token_hint: row.bot_api_token_hint,
-    telegram_actions_enabled: row.telegram_actions_enabled,
     telegram_admin_ids: row.telegram_admin_ids,
   };
 }
@@ -114,94 +113,78 @@ async function login(req, res, next) {
 }
 
 /**
+ * Builds the WHERE clause for a panel menu and its filters.
+ * Shared by the list and "delete all", so exactly the listed feedbacks are deleted.
+ */
+function buildListFilter(query) {
+  const { section, type, search, year, month, date, startDate, endDate } = query;
+  const conditions = [];
+  const params = [];
+  const addParam = (val) => {
+    params.push(val);
+    return `$${params.length}`;
+  };
+
+  if (Object.hasOwn(SECTION_STATUSES, section)) {
+    conditions.push(`status = ${addParam(SECTION_STATUSES[section])}`);
+  }
+
+  if (typeof type === 'string' && FEEDBACK_TYPES.includes(type.trim())) {
+    conditions.push(`type = ${addParam(type.trim())}`);
+  }
+
+  if (typeof search === 'string' && search.trim()) {
+    conditions.push(`message ILIKE '%' || ${addParam(search.trim())} || '%'`);
+  }
+
+  const validStart = isValidIsoDate(startDate) ? startDate : null;
+  const validEnd = isValidIsoDate(endDate) ? endDate : null;
+
+  if (validStart || validEnd) {
+    let rangeStart = validStart;
+    let rangeEnd = validEnd;
+    if (rangeStart && rangeEnd && rangeStart > rangeEnd) {
+      [rangeStart, rangeEnd] = [rangeEnd, rangeStart];
+    }
+    if (rangeStart) {
+      conditions.push(`created_at >= ${addParam(toTashkentStartOfDay(rangeStart))}::timestamptz`);
+    }
+    if (rangeEnd) {
+      conditions.push(`created_at <= ${addParam(toTashkentEndOfDay(rangeEnd))}::timestamptz`);
+    }
+  } else if (isValidIsoDate(date)) {
+    conditions.push(`(created_at AT TIME ZONE 'Asia/Tashkent')::date = ${addParam(date)}::date`);
+  } else {
+    const parsedYear = parseInt(year, 10);
+    const parsedMonth = parseInt(month, 10);
+    if (Number.isInteger(parsedYear) && parsedYear >= 2000 && parsedYear <= 2100) {
+      conditions.push(
+        `EXTRACT(YEAR FROM created_at AT TIME ZONE 'Asia/Tashkent') = ${addParam(parsedYear)}`
+      );
+    }
+    if (Number.isInteger(parsedMonth) && parsedMonth >= 1 && parsedMonth <= 12) {
+      conditions.push(
+        `EXTRACT(MONTH FROM created_at AT TIME ZONE 'Asia/Tashkent') = ${addParam(parsedMonth)}`
+      );
+    }
+  }
+
+  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+  return { whereClause, params, addParam };
+}
+
+/**
  * GET /api/admin/feedbacks
  */
 async function getFeedbacks(req, res, next) {
   try {
-    const {
-      section,
-      status,
-      type,
-      search,
-      year,
-      month,
-      date,
-      startDate,
-      endDate,
-      page: rawPage = '1',
-      limit: rawLimit = '20',
-    } = req.query;
+    const { page: rawPage = '1', limit: rawLimit = '20' } = req.query;
 
     const page = Math.max(1, parseInt(rawPage, 10) || 1);
     const limit = Math.min(100, Math.max(1, parseInt(rawLimit, 10) || 20));
     const offset = (page - 1) * limit;
 
-    const conditions = [];
-    const params = [];
-    const addParam = (val) => {
-      params.push(val);
-      return `$${params.length}`;
-    };
-
-    const normalizedStatus = normalizeStatus(status);
-    if (section === 'active') {
-      if (normalizedStatus && ACTIVE_STATUSES.includes(normalizedStatus)) {
-        conditions.push(`status = ${addParam(normalizedStatus)}`);
-      } else {
-        conditions.push(`status = ANY(${addParam(ACTIVE_STATUSES)}::text[])`);
-      }
-    } else if (section === 'archive') {
-      if (normalizedStatus && ARCHIVE_STATUSES.includes(normalizedStatus)) {
-        conditions.push(`status = ${addParam(normalizedStatus)}`);
-      } else {
-        conditions.push(`status = ANY(${addParam(ARCHIVE_STATUSES)}::text[])`);
-      }
-    } else if (normalizedStatus && FEEDBACK_STATUSES.includes(normalizedStatus)) {
-      conditions.push(`status = ${addParam(normalizedStatus)}`);
-    }
-
-    if (typeof type === 'string' && FEEDBACK_TYPES.includes(type.trim())) {
-      conditions.push(`type = ${addParam(type.trim())}`);
-    }
-
-    if (typeof search === 'string' && search.trim()) {
-      conditions.push(`message ILIKE '%' || ${addParam(search.trim())} || '%'`);
-    }
-
-    const validStart = isValidIsoDate(startDate) ? startDate : null;
-    const validEnd = isValidIsoDate(endDate) ? endDate : null;
-
-    if (validStart || validEnd) {
-      let rangeStart = validStart;
-      let rangeEnd = validEnd;
-      if (rangeStart && rangeEnd && rangeStart > rangeEnd) {
-        [rangeStart, rangeEnd] = [rangeEnd, rangeStart];
-      }
-      if (rangeStart) {
-        conditions.push(`created_at >= ${addParam(toTashkentStartOfDay(rangeStart))}::timestamptz`);
-      }
-      if (rangeEnd) {
-        conditions.push(`created_at <= ${addParam(toTashkentEndOfDay(rangeEnd))}::timestamptz`);
-      }
-    } else if (isValidIsoDate(date)) {
-      conditions.push(`(created_at AT TIME ZONE 'Asia/Tashkent')::date = ${addParam(date)}::date`);
-    } else {
-      const parsedYear = parseInt(year, 10);
-      const parsedMonth = parseInt(month, 10);
-      if (Number.isInteger(parsedYear) && parsedYear >= 2000 && parsedYear <= 2100) {
-        conditions.push(
-          `EXTRACT(YEAR FROM created_at AT TIME ZONE 'Asia/Tashkent') = ${addParam(parsedYear)}`
-        );
-      }
-      if (Number.isInteger(parsedMonth) && parsedMonth >= 1 && parsedMonth <= 12) {
-        conditions.push(
-          `EXTRACT(MONTH FROM created_at AT TIME ZONE 'Asia/Tashkent') = ${addParam(parsedMonth)}`
-        );
-      }
-    }
-
-    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-
+    const { whereClause, params, addParam } = buildListFilter(req.query);
     const countParams = [...params];
     const limitParam = addParam(limit);
     const offsetParam = addParam(offset);
@@ -265,7 +248,7 @@ async function updateFeedbackStatus(req, res, next) {
     }
 
     const status = normalizeStatus(req.body?.status);
-    if (!FEEDBACK_STATUSES.includes(status)) {
+    if (!MANUAL_STATUSES.includes(status)) {
       return res.status(400).json({
         success: false,
         message: 'Holat qiymati noto‘g‘ri.',
@@ -287,6 +270,57 @@ async function updateFeedbackStatus(req, res, next) {
         formatted_date: formatTashkentDateTime(feedback.created_at),
       },
     });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
+ * POST /api/admin/feedbacks/delete
+ * Permanently deletes feedbacks from the archive or useless menu:
+ *   { section, ids: [1, 2] } or { section, all: true, filter: {...}, expectedTotal: 12 }
+ */
+async function deleteFeedbacks(req, res, next) {
+  try {
+    const { section, ids, all, filter, expectedTotal } = req.body || {};
+    const fail = (code, message) => res.status(code).json({ success: false, message });
+
+    if (!DELETABLE_SECTIONS.includes(section)) {
+      return fail(400, 'Faqat Arxiv va Foydasiz bo‘limidagi murojaatlarni o‘chirish mumkin.');
+    }
+
+    if (all !== true) {
+      const validIds =
+        Array.isArray(ids) &&
+        ids.length > 0 &&
+        ids.length <= 100 &&
+        ids.every((id) => Number.isInteger(id) && id > 0 && id <= 2147483647);
+      if (!validIds) return fail(400, 'O‘chirish uchun murojaatlarni tanlang.');
+      const { rowCount } = await pool.query(
+        'DELETE FROM feedbacks WHERE id = ANY($1::int[]) AND status = $2',
+        [ids, SECTION_STATUSES[section]]
+      );
+      return res.json({ success: true, deleted: rowCount });
+    }
+
+    const { whereClause, params } = buildListFilter({ ...filter, section });
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const { rowCount } = await client.query(`DELETE FROM feedbacks ${whereClause}`, params);
+      // The admin confirmed a specific number; never delete feedbacks they have not seen
+      if (rowCount !== expectedTotal) {
+        await client.query('ROLLBACK');
+        return fail(409, 'Ro‘yxat o‘zgargan, hech narsa o‘chirilmadi. Yangilangan ro‘yxatni tekshirib, qayta urinib ko‘ring.');
+      }
+      await client.query('COMMIT');
+      return res.json({ success: true, deleted: rowCount });
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
   } catch (err) {
     return next(err);
   }
@@ -463,7 +497,7 @@ async function getSettings(_req, res, next) {
     const { rows } = await pool.query(
       `SELECT telegram_enabled, telegram_bot_token, telegram_chat_id, rate_limit_max,
               admin_username, admin_path, bot_api_enabled, bot_api_token_hint,
-              telegram_actions_enabled, telegram_admin_ids
+              telegram_admin_ids
        FROM settings
        WHERE id = 1`
     );
@@ -500,7 +534,6 @@ async function updateSettings(req, res, next) {
       rate_limit_max,
       bot_api_enabled,
       bot_api_token,
-      telegram_actions_enabled,
       telegram_admin_ids,
     } = req.body || {};
 
@@ -610,23 +643,15 @@ async function updateSettings(req, res, next) {
       }
       nextAdminIds = ids.join(', ');
     }
-    const nextActionsEnabled =
-      typeof telegram_actions_enabled === 'boolean'
-        ? telegram_actions_enabled
-        : current.telegram_actions_enabled;
-    if (nextActionsEnabled) {
-      if (!nextTelegramToken) {
-        return fail('Guruhdagi tugmalarni yoqish uchun xabarnoma boti tokenini kiriting.');
+    if (nextTelegramEnabled && nextTelegramToken) {
+      if (!canUseActions(nextTelegramToken, nextBotTokenHash)) {
+        return fail('Guruhga xabar yuboruvchi bot va murojaat qabul qiluvchi bot har xil bo‘lishi kerak.');
       }
-      // Two programs cannot read updates of one bot: the feedback bot would stop receiving messages
-      if (matchesBotToken(nextTelegramToken, nextBotTokenHash)) {
-        return fail('Guruhdagi tugmalar uchun xabarnoma boti va murojaat qabul qiluvchi bot har xil bo‘lishi kerak.');
-      }
-      if (!current.telegram_actions_enabled || nextTelegramToken !== current.telegram_bot_token) {
+      if (!current.telegram_enabled || nextTelegramToken !== current.telegram_bot_token) {
         try {
           await assertBotCanPoll(nextTelegramToken);
         } catch (err) {
-          return fail(`Guruhdagi tugmalarni yoqib bo‘lmadi: ${err.message}`);
+          return fail(`Telegram xabarnomalarini yoqib bo‘lmadi: ${err.message}`);
         }
       }
     }
@@ -648,12 +673,11 @@ async function updateSettings(req, res, next) {
            bot_api_enabled = $9,
            bot_api_token_hash = $10,
            bot_api_token_hint = $11,
-           telegram_actions_enabled = $12,
-           telegram_admin_ids = $13
+           telegram_admin_ids = $12
        WHERE id = 1
        RETURNING telegram_enabled, telegram_bot_token, telegram_chat_id, rate_limit_max,
                  admin_username, admin_path, bot_api_enabled, bot_api_token_hint,
-                 telegram_actions_enabled, telegram_admin_ids`,
+                 telegram_admin_ids`,
       [
         nextUsername,
         nextPasswordHash,
@@ -666,7 +690,6 @@ async function updateSettings(req, res, next) {
         nextBotApiEnabled,
         nextBotTokenHash,
         nextBotTokenHint,
-        nextActionsEnabled,
         nextAdminIds,
       ]
     );
@@ -718,6 +741,7 @@ module.exports = {
   login,
   getFeedbacks,
   updateFeedbackStatus,
+  deleteFeedbacks,
   getStats,
   getReportPreview,
   exportExcel,

@@ -5,6 +5,7 @@ const {
   login,
   getFeedbacks,
   updateFeedbackStatus,
+  deleteFeedbacks,
   getStats,
   getReportPreview,
   exportExcel,
@@ -21,6 +22,7 @@ router.use(authMiddleware);
 
 router.get('/feedbacks', getFeedbacks);
 router.patch('/feedbacks/:id/status', updateFeedbackStatus);
+router.post('/feedbacks/delete', deleteFeedbacks);
 router.get('/stats', getStats);
 router.get('/report-preview', getReportPreview);
 router.get('/export-excel', exportExcel);

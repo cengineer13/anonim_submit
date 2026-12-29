@@ -9,6 +9,7 @@ const {
   refreshTelegramActions,
   stopTelegramActions,
 } = require('./src/services/telegramActionsService');
+const { startAutoArchive } = require('./src/services/feedbackService');
 const publicRoutes = require('./src/routes/publicRoutes');
 const adminRoutes = require('./src/routes/adminRoutes');
 const botRoutes = require('./src/routes/botRoutes');
@@ -86,6 +87,7 @@ async function startServer() {
     await initDB();
     await getDynamicRateLimitMax();
     await loadAdminPath();
+    await startAutoArchive();
     await refreshTelegramActions();
     const server = app.listen(PORT, () => {
       console.log(`KIUF Anonim Portal serveri http://localhost:${PORT} portida ishga tushdi.`);

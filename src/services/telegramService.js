@@ -1,5 +1,6 @@
 const https = require('https');
-const { pool, ARCHIVE_STATUSES } = require('../config/db');
+const { pool } = require('../config/db');
+const { matchesBotToken } = require('./botApiService');
 const { formatTashkentDateTime } = require('./timeService');
 
 function escapeHtml(text) {
@@ -75,22 +76,19 @@ function callTelegram(token, method, payload, { timeout = 8000, signal } = {}) {
 // Button codes used in callback_data ("fb:<id>:<code>")
 const ACTION_STATUSES = {
   r: 'Ko‘rib chiqildi',
-  a: 'Arxivlandi',
   u: 'Foydasiz',
   n: 'Yangi',
 };
 
 /**
- * Offers the same status actions as the admin panel cards.
+ * New feedbacks get the two status buttons; a processed one can be sent back in case of a mistake.
  */
 function buildActionKeyboard({ id, status }) {
   const button = (text, code) => ({ text, callback_data: `fb:${id}:${code}` });
-  if (ARCHIVE_STATUSES.includes(status)) {
-    return { inline_keyboard: [[button('↩ Faolga qaytarish', 'n')]] };
+  if (status === 'Yangi') {
+    return { inline_keyboard: [[button('✓ Ko‘rib chiqildi', 'r'), button('🚫 Foydasiz', 'u')]] };
   }
-  const rows = [[button('📦 Arxivlash', 'a'), button('🚫 Foydasiz', 'u')]];
-  if (status === 'Yangi') rows.unshift([button('✓ Ko‘rib chiqildi', 'r')]);
-  return { inline_keyboard: rows };
+  return { inline_keyboard: [[button('↩ Murojaatlarga qaytarish', 'n')]] };
 }
 
 /**
@@ -123,7 +121,7 @@ function buildFeedbackMessage(feedback, withActions) {
 async function sendTelegramNotification(feedback) {
   try {
     const { rows } = await pool.query(
-      'SELECT telegram_enabled, telegram_bot_token, telegram_chat_id, telegram_actions_enabled FROM settings WHERE id = 1'
+      'SELECT telegram_enabled, telegram_bot_token, telegram_chat_id, bot_api_token_hash FROM settings WHERE id = 1'
     );
     if (rows.length === 0) return;
 
@@ -137,7 +135,7 @@ async function sendTelegramNotification(feedback) {
 
     await callTelegram(token, 'sendMessage', {
       chat_id: chatId,
-      ...buildFeedbackMessage(feedback, rows[0].telegram_actions_enabled),
+      ...buildFeedbackMessage(feedback, canUseActions(token, rows[0].bot_api_token_hash)),
     });
   } catch (err) {
     console.error('Telegram xabarnoma yuborishda xatolik:', err.message);
@@ -173,17 +171,42 @@ async function sendTestTelegramMessage({ token, chatId } = {}) {
     'Telegram bot integratsiyasi muvaffaqiyatli sozlandi!',
   ].join('\n');
 
-  return callTelegram(effectiveToken, 'sendMessage', {
+  await callTelegram(effectiveToken, 'sendMessage', {
     chat_id: effectiveChatId,
     text,
     parse_mode: 'HTML',
     disable_web_page_preview: true,
   });
+  try {
+    await assertBotCanPoll(effectiveToken);
+  } catch (err) {
+    throw new Error(`test xabar yuborildi, lekin guruhdagi tugmalar ishlamaydi: ${err.message}`);
+  }
+}
+
+/**
+ * Button presses are read with getUpdates. Reading them for the feedback bot would take
+ * away messages from its own program, so both integrations must use different bots.
+ */
+function canUseActions(token, feedbackBotTokenHash) {
+  return Boolean(token) && !matchesBotToken(token, feedbackBotTokenHash);
+}
+
+/**
+ * Telegram refuses getUpdates while a webhook is set.
+ */
+async function assertBotCanPoll(token) {
+  const { result } = await callTelegram(token, 'getWebhookInfo', {});
+  if (result.url) {
+    throw new Error('bu bot boshqa dasturga (webhook) ulangan. Guruh uchun alohida bot ishlating.');
+  }
 }
 
 module.exports = {
   ACTION_STATUSES,
   callTelegram,
+  canUseActions,
+  assertBotCanPoll,
   buildFeedbackMessage,
   sendTelegramNotification,
   sendTestTelegramMessage,

@@ -3,8 +3,16 @@ const bcrypt = require('bcryptjs');
 
 const FEEDBACK_TYPES = ['Shikoyat', 'Taklif', 'Boshqa'];
 const FEEDBACK_STATUSES = ['Yangi', 'Ko‘rib chiqildi', 'Arxivlandi', 'Foydasiz'];
-const ACTIVE_STATUSES = ['Yangi', 'Ko‘rib chiqildi'];
-const ARCHIVE_STATUSES = ['Arxivlandi', 'Foydasiz'];
+// 'Arxivlandi' is set only by the six-month auto-archive, never by hand
+const MANUAL_STATUSES = ['Yangi', 'Ko‘rib chiqildi', 'Foydasiz'];
+// Admin panel menu -> status shown in it
+const SECTION_STATUSES = {
+  active: 'Yangi',
+  reviewed: 'Ko‘rib chiqildi',
+  archive: 'Arxivlandi',
+  useless: 'Foydasiz',
+};
+const DELETABLE_SECTIONS = ['archive', 'useless'];
 const DEFAULT_ADMIN_USERNAME = 'admin';
 const DEFAULT_ADMIN_PATH = 'boshqaruv-82eb7c9980';
 
@@ -55,6 +63,19 @@ async function initDB() {
         ADD COLUMN IF NOT EXISTS source VARCHAR(10) NOT NULL DEFAULT 'web' CHECK (source IN ('web', 'bot'));
     `);
 
+    // Start of the six-month countdown to the archive; older rows fall back to their creation time
+    await client.query(`
+      ALTER TABLE feedbacks ADD COLUMN IF NOT EXISTS status_changed_at TIMESTAMPTZ;
+    `);
+    await client.query(`
+      UPDATE feedbacks SET status_changed_at = created_at WHERE status_changed_at IS NULL;
+    `);
+    await client.query(`
+      ALTER TABLE feedbacks
+        ALTER COLUMN status_changed_at SET DEFAULT NOW(),
+        ALTER COLUMN status_changed_at SET NOT NULL;
+    `);
+
     await client.query(`
       CREATE INDEX IF NOT EXISTS idx_feedbacks_status ON feedbacks (status);
     `);
@@ -95,10 +116,9 @@ async function initDB() {
         ADD COLUMN IF NOT EXISTS bot_api_token_hint TEXT NOT NULL DEFAULT '';
     `);
 
-    // Status buttons under group notifications and the Telegram users allowed to press them
+    // Telegram users allowed to press the status buttons under group notifications
     await client.query(`
       ALTER TABLE settings
-        ADD COLUMN IF NOT EXISTS telegram_actions_enabled BOOLEAN NOT NULL DEFAULT FALSE,
         ADD COLUMN IF NOT EXISTS telegram_admin_ids TEXT NOT NULL DEFAULT '';
     `);
 
@@ -126,8 +146,9 @@ module.exports = {
   initDB,
   FEEDBACK_TYPES,
   FEEDBACK_STATUSES,
-  ACTIVE_STATUSES,
-  ARCHIVE_STATUSES,
+  MANUAL_STATUSES,
+  SECTION_STATUSES,
+  DELETABLE_SECTIONS,
   DEFAULT_ADMIN_PATH,
   normalizeStatus,
 };
