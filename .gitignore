@@ -3,3 +3,6 @@ node_modules/
 *.log
 *.sql.gz
 *.zip
+.user.ini
+.htaccess
+.well-known/
