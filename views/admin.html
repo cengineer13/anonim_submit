@@ -1,0 +1,1941 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>KIUF Admin Paneli — Anonim Portal</title>
+  <link rel="icon" type="image/png" href="/kiuf-logo.png">
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --sidebar-bg: #0f172a;
+      --sidebar-hover: #1e293b;
+      --sidebar-active: #1e3a8a;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --border-soft: #e2e8f0;
+      --primary: #1e3a8a;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+      --warning: #b45309;
+      --warning-bg: #fffbeb;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --neutral-bg: #f8fafc;
+      --radius: 12px;
+      --shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.08);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 3px solid #2563eb;
+      outline-offset: 2px;
+    }
+
+    /* Login screen */
+    .login-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      background: linear-gradient(150deg, #0f172a 0%, #1e3a8a 100%);
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.25);
+    }
+
+    .login-card h1 {
+      margin: 0 0 0.35rem;
+      font-size: 1.45rem;
+      font-weight: 800;
+    }
+
+    .login-card p {
+      margin: 0 0 1.5rem;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      margin-block-end: 1.15rem;
+    }
+
+    .field label {
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    .input-control,
+    .select-control {
+      width: 100%;
+      min-height: 44px;
+      padding: 0.55rem 0.85rem;
+      font-size: max(1rem, 1em);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: #ffffff;
+      color: var(--text);
+    }
+
+    .password-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-wrap input {
+      padding-right: 4.5rem;
+    }
+
+    .toggle-pwd-btn {
+      position: absolute;
+      right: 0.4rem;
+      min-height: 34px;
+      padding: 0.25rem 0.6rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--neutral-bg);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      min-height: 42px;
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--neutral-bg);
+    }
+
+    .btn-success {
+      background: var(--success-bg);
+      border-color: #86efac;
+      color: var(--success);
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #dcfce7;
+    }
+
+    .btn-archive {
+      background: var(--primary-soft);
+      border-color: #bfdbfe;
+      color: var(--primary);
+    }
+
+    .btn-archive:hover:not(:disabled) {
+      background: #dbeafe;
+    }
+
+    .btn-danger {
+      background: var(--danger-bg);
+      border-color: #fca5a5;
+      color: var(--danger);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #fee2e2;
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    .inline-alert {
+      margin-top: 0.9rem;
+      padding: 0.75rem 0.95rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .inline-alert.error {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fca5a5;
+    }
+
+    .inline-alert.success {
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid #86efac;
+    }
+
+    /* Dashboard layout */
+    .app-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: var(--sidebar-bg);
+      color: #e2e8f0;
+      padding: 1.5rem 1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .brand {
+      padding: 0 0.5rem 1.25rem;
+      border-bottom: 1px solid #1e293b;
+      margin-bottom: 1rem;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .brand-sub {
+      margin: 0.15rem 0 0;
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.75rem 0.9rem;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #cbd5e1;
+      font-weight: 600;
+      font-size: 0.94rem;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .nav-btn:hover {
+      background: var(--sidebar-hover);
+      color: #ffffff;
+    }
+
+    .nav-btn[aria-current="page"] {
+      background: var(--sidebar-active);
+      color: #ffffff;
+    }
+
+    .sidebar-footer {
+      padding-top: 1rem;
+      border-top: 1px solid #1e293b;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .logout-btn {
+      width: 100%;
+      min-height: 40px;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      background: #1e293b;
+      color: #f8fafc;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .logout-btn:hover {
+      background: #334155;
+    }
+
+    .main-area {
+      padding: 1.5rem 2rem 3rem;
+      max-width: 1280px;
+      width: 100%;
+    }
+
+    .mobile-topbar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.85rem 1rem;
+      background: var(--sidebar-bg);
+      color: #ffffff;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+
+    .section-header h2 {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 800;
+    }
+
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 0.75rem;
+      align-items: end;
+    }
+
+    .filter-grid .field {
+      margin-bottom: 0;
+    }
+
+    .filter-actions {
+      display: flex;
+      flex-direction: row;
+      gap: 0.5rem;
+    }
+
+    .tab-row {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+
+    .tab-btn {
+      min-height: 38px;
+      padding: 0.45rem 0.95rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    /* Feedback cards */
+    .cards-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .feedback-card {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.15rem 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1.25rem;
+    }
+
+    .feedback-main {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .feedback-side {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.6rem;
+    }
+
+    .badge-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .badge-source-bot { background: #ecfeff; color: #0e7490; border: 1px solid #a5f3fc; }
+    .badge-type-Shikoyat { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .badge-type-Taklif { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-type-Boshqa { background: #f3f4f6; color: #374151; border: 1px solid #d1d5db; }
+
+    .badge-status-Yangi { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .badge-status-reviewed { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+    .badge-status-Arxivlandi { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; }
+    .badge-status-Foydasiz { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+    .feedback-date {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .feedback-message {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+      font-size: 0.98rem;
+    }
+
+    .feedback-actions {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .feedback-actions .btn {
+      min-height: 36px;
+      padding: 0.35rem 0.78rem;
+      font-size: 0.86rem;
+    }
+
+    @media (max-width: 640px) {
+      .feedback-card {
+        flex-direction: column;
+        gap: 0.85rem;
+      }
+      .feedback-side {
+        width: 100%;
+        align-items: flex-start;
+        padding-top: 0.75rem;
+        border-top: 1px solid var(--border-soft);
+      }
+      .feedback-actions {
+        justify-content: flex-start;
+      }
+    }
+
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-top: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    /* Stats */
+    .stats-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      padding: 1.15rem 1.25rem;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label {
+      font-size: 0.86rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 800;
+      margin-top: 0.25rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chart-legend {
+      display: flex;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+    }
+
+    .chart-scroll {
+      overflow-x: auto;
+      padding-bottom: 0.25rem;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      padding: 0.7rem 0.8rem;
+      border-bottom: 1px solid var(--border-soft);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--neutral-bg);
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .num-col {
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Checkboxes in Report */
+    .checkbox-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.25rem;
+      padding: 0.5rem 0;
+    }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .check-label input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 900px) {
+      .app-layout {
+        grid-template-columns: 1fr;
+      }
+      .mobile-topbar {
+        display: flex;
+      }
+      .sidebar {
+        display: none;
+        height: auto;
+        position: static;
+      }
+      .sidebar.open {
+        display: flex;
+      }
+      .main-area {
+        padding: 1.15rem 1rem 2.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- LOGIN VIEW -->
+  <div id="loginView" class="login-wrapper">
+    <section class="login-card" aria-labelledby="loginTitle">
+      <div style="display:flex; align-items:center; gap:0.75rem; margin-bottom:0.75rem;">
+        <img src="/kiuf-logo.png" alt="KIUF Logotipi" width="48" height="48" style="border-radius:50%; border:1px solid #cbd5e1;">
+        <div>
+          <h1 id="loginTitle" style="margin:0;">KIUF Admin Paneli</h1>
+          <div style="font-size:0.82rem; color:var(--muted); font-weight:600;">Koreya Xalqaro Universiteti</div>
+        </div>
+      </div>
+      <p>Anonim murojaatlar boshqaruv tizimiga kirish uchun login va parolingizni kiriting.</p>
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginUsername">Login</label>
+          <input
+            id="loginUsername"
+            name="username"
+            type="text"
+            class="input-control"
+            autocomplete="username"
+            autocapitalize="off"
+            spellcheck="false"
+            maxlength="50"
+            required
+          >
+        </div>
+        <div class="field">
+          <label for="loginPassword">Parol</label>
+          <div class="password-wrap">
+            <input
+              id="loginPassword"
+              name="password"
+              type="password"
+              class="input-control"
+              autocomplete="current-password"
+              required
+            >
+            <button
+              type="button"
+              class="toggle-pwd-btn"
+              data-toggle-password="loginPassword"
+              aria-pressed="false"
+            >Ko‘rsat</button>
+          </div>
+        </div>
+        <button id="loginSubmitBtn" type="submit" class="btn btn-primary btn-full">Tizimga kirish</button>
+        <div id="loginError" class="inline-alert error" role="alert" hidden></div>
+      </form>
+    </section>
+  </div>
+
+  <!-- DASHBOARD VIEW -->
+  <div id="dashboardView" hidden>
+    <div class="mobile-topbar">
+      <strong>KIUF Admin</strong>
+      <button id="mobileMenuBtn" type="button" class="btn btn-secondary" aria-expanded="false">☰ Menyu</button>
+    </div>
+
+    <div class="app-layout">
+      <aside id="sidebar" class="sidebar" aria-label="Admin navigatsiya">
+        <div>
+          <div class="brand" style="display:flex; align-items:center; gap:0.7rem;">
+            <img src="/kiuf-logo.png" alt="KIUF Logotipi" width="38" height="38" style="border-radius:50%; background:#fff; flex-shrink:0;">
+            <div>
+              <h1 class="brand-title">KIUF Anonim</h1>
+              <p class="brand-sub">Boshqaruv paneli (GMT+5)</p>
+            </div>
+          </div>
+          <nav class="nav-list">
+            <button type="button" class="nav-btn" data-nav="active" aria-current="page">📥 Murojaatlar</button>
+            <button type="button" class="nav-btn" data-nav="archive">📦 Arxiv va Foydasiz</button>
+            <button type="button" class="nav-btn" data-nav="stats">📊 Statistika</button>
+            <button type="button" class="nav-btn" data-nav="report">📑 Hisobot (Excel)</button>
+            <button type="button" class="nav-btn" data-nav="settings">⚙️ Sozlamalar</button>
+          </nav>
+        </div>
+        <div class="sidebar-footer">
+          <a href="/" class="btn btn-secondary" style="text-decoration:none; width:100%;">Ommaviy sahifa ↗</a>
+          <button id="logoutBtn" type="button" class="logout-btn">Chiqish</button>
+        </div>
+      </aside>
+
+      <main class="main-area">
+        <!-- 1. ACTIVE FEEDBACKS -->
+        <section id="sec-active" class="dashboard-section">
+          <div class="section-header">
+            <h2>Murojaatlar</h2>
+            <span id="activeTotalBadge" class="badge badge-type-Taklif">Jami: 0</span>
+          </div>
+
+          <div class="panel-card">
+            <search>
+              <form id="activeFilterForm" class="filter-grid">
+                <div class="field">
+                  <label for="activeSearch">Qidiruv (matn bo‘yicha)</label>
+                  <input id="activeSearch" type="search" class="input-control" placeholder="Kalit so‘z..." autocorrect="off" spellcheck="false">
+                </div>
+                <div class="field">
+                  <label for="activeType">Kategoriya</label>
+                  <select id="activeType" class="select-control">
+                    <option value="">Hammasi</option>
+                    <option value="Shikoyat">Shikoyat</option>
+                    <option value="Taklif">Taklif</option>
+                    <option value="Boshqa">Boshqa</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="activeStatus">Holati</label>
+                  <select id="activeStatus" class="select-control">
+                    <option value="">Barcha faollar</option>
+                    <option value="Yangi">Yangi</option>
+                    <option value="Ko‘rib chiqildi">Ko‘rib chiqildi</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="activeYear">Yil</label>
+                  <select id="activeYear" class="select-control"></select>
+                </div>
+                <div class="field">
+                  <label for="activeMonth">Oy</label>
+                  <select id="activeMonth" class="select-control"></select>
+                </div>
+                <div class="field">
+                  <label for="activeStartDate">Dan (boshlanish)</label>
+                  <input id="activeStartDate" type="date" class="input-control">
+                </div>
+                <div class="field">
+                  <label for="activeEndDate">Gacha (tugash)</label>
+                  <input id="activeEndDate" type="date" class="input-control">
+                </div>
+                <div class="field filter-actions">
+                  <button type="submit" class="btn btn-primary" style="flex:1;">Qidirish</button>
+                  <button type="button" id="activeResetBtn" class="btn btn-secondary">Tozalash</button>
+                </div>
+              </form>
+            </search>
+          </div>
+
+          <div id="activeList" class="cards-stack"></div>
+          <div id="activePagination" class="pagination"></div>
+        </section>
+
+        <!-- 2. ARCHIVE & USELESS -->
+        <section id="sec-archive" class="dashboard-section" hidden>
+          <div class="section-header">
+            <h2>Arxiv va Foydasiz</h2>
+            <span id="archiveTotalBadge" class="badge badge-status-Arxivlandi">Jami: 0</span>
+          </div>
+
+          <div class="tab-row" role="tablist" aria-label="Arxiv turlari">
+            <button type="button" class="tab-btn" role="tab" data-archive-tab="" aria-selected="true">Barchasi</button>
+            <button type="button" class="tab-btn" role="tab" data-archive-tab="Arxivlandi" aria-selected="false">Arxivlangan</button>
+            <button type="button" class="tab-btn" role="tab" data-archive-tab="Foydasiz" aria-selected="false">Foydasiz</button>
+          </div>
+
+          <div class="panel-card">
+            <search>
+              <form id="archiveFilterForm" class="filter-grid">
+                <div class="field">
+                  <label for="archiveSearch">Qidiruv (matn bo‘yicha)</label>
+                  <input id="archiveSearch" type="search" class="input-control" placeholder="Kalit so‘z..." autocorrect="off" spellcheck="false">
+                </div>
+                <div class="field">
+                  <label for="archiveType">Kategoriya</label>
+                  <select id="archiveType" class="select-control">
+                    <option value="">Hammasi</option>
+                    <option value="Shikoyat">Shikoyat</option>
+                    <option value="Taklif">Taklif</option>
+                    <option value="Boshqa">Boshqa</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="archiveYear">Yil</label>
+                  <select id="archiveYear" class="select-control"></select>
+                </div>
+                <div class="field">
+                  <label for="archiveMonth">Oy</label>
+                  <select id="archiveMonth" class="select-control"></select>
+                </div>
+                <div class="field">
+                  <label for="archiveStartDate">Dan (boshlanish)</label>
+                  <input id="archiveStartDate" type="date" class="input-control">
+                </div>
+                <div class="field">
+                  <label for="archiveEndDate">Gacha (tugash)</label>
+                  <input id="archiveEndDate" type="date" class="input-control">
+                </div>
+                <div class="field filter-actions">
+                  <button type="submit" class="btn btn-primary" style="flex:1;">Qidirish</button>
+                  <button type="button" id="archiveResetBtn" class="btn btn-secondary">Tozalash</button>
+                </div>
+              </form>
+            </search>
+          </div>
+
+          <div id="archiveList" class="cards-stack"></div>
+          <div id="archivePagination" class="pagination"></div>
+        </section>
+
+        <!-- 3. STATISTICS -->
+        <section id="sec-stats" class="dashboard-section" hidden>
+          <div class="section-header">
+            <h2>Statistika</h2>
+            <button type="button" id="refreshStatsBtn" class="btn btn-secondary">🔄 Yangilash</button>
+          </div>
+
+          <div class="stats-cards">
+            <div class="stat-card">
+              <div class="stat-label">Jami murojaatlar</div>
+              <div id="statTotal" class="stat-value">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Shikoyatlar</div>
+              <div id="statShikoyat" class="stat-value" style="color:#b91c1c;">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Takliflar</div>
+              <div id="statTaklif" class="stat-value" style="color:#1d4ed8;">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Boshqa</div>
+              <div id="statBoshqa" class="stat-value" style="color:#374151;">0</div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <h3 style="margin-top:0;">Oylar kesimida murojaatlar</h3>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-dot" style="background:#dc2626;"></span> Shikoyat</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#2563eb;"></span> Taklif</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#64748b;"></span> Boshqa</span>
+            </div>
+            <div id="monthlyChartWrap" class="chart-scroll"></div>
+          </div>
+
+          <div class="panel-card">
+            <h3 style="margin-top:0;">Yillar kesimida jadval</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Yil</th>
+                    <th class="num-col">Shikoyat</th>
+                    <th class="num-col">Taklif</th>
+                    <th class="num-col">Boshqa</th>
+                    <th class="num-col">Jami</th>
+                  </tr>
+                </thead>
+                <tbody id="yearlyStatsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. REPORT (EXCEL) -->
+        <section id="sec-report" class="dashboard-section" hidden>
+          <div class="section-header">
+            <h2>Hisobot (Excel)</h2>
+            <button type="button" id="downloadExcelBtn" class="btn btn-primary">📥 Excelga yuklash (.xlsx)</button>
+          </div>
+
+          <div class="panel-card">
+            <form id="reportFilterForm">
+              <div class="filter-grid" style="margin-bottom:1rem;">
+                <div class="field">
+                  <label for="reportPeriod">Davr</label>
+                  <select id="reportPeriod" class="select-control">
+                    <option value="daily">Kunlik (bugun)</option>
+                    <option value="monthly" selected>Oylik (joriy oy)</option>
+                    <option value="yearly">Yillik (joriy yil)</option>
+                    <option value="custom">Muddat tanlash</option>
+                    <option value="all">Barcha davr</option>
+                  </select>
+                </div>
+                <div id="customStartWrap" class="field" hidden>
+                  <label for="reportStartDate">Boshlanish sanasi</label>
+                  <input id="reportStartDate" type="date" class="input-control">
+                </div>
+                <div id="customEndWrap" class="field" hidden>
+                  <label for="reportEndDate">Tugash sanasi</label>
+                  <input id="reportEndDate" type="date" class="input-control">
+                </div>
+                <div class="field">
+                  <button type="submit" class="btn btn-secondary">Ko‘rish (Preview)</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label>Kategoriya</label>
+                <div class="checkbox-group">
+                  <label class="check-label"><input type="checkbox" id="repTypeAll" checked> Hammasi</label>
+                  <label class="check-label"><input type="checkbox" class="rep-type-cb" value="Shikoyat" checked> Shikoyat</label>
+                  <label class="check-label"><input type="checkbox" class="rep-type-cb" value="Taklif" checked> Taklif</label>
+                  <label class="check-label"><input type="checkbox" class="rep-type-cb" value="Boshqa" checked> Boshqa</label>
+                </div>
+              </div>
+
+              <div class="field" style="margin-bottom:0;">
+                <label>Holati</label>
+                <div class="checkbox-group">
+                  <label class="check-label"><input type="checkbox" id="repStatusAll" checked> Hammasi</label>
+                  <label class="check-label"><input type="checkbox" class="rep-status-cb" value="Yangi,Ko‘rib chiqildi" checked> Faol (Yangi / Ko‘rib chiqildi)</label>
+                  <label class="check-label"><input type="checkbox" class="rep-status-cb" value="Arxivlandi" checked> Arxivlangan</label>
+                  <label class="check-label"><input type="checkbox" class="rep-status-cb" value="Foydasiz" checked> Foydasiz</label>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem; flex-wrap:wrap; gap:0.5rem;">
+              <strong id="reportSummaryLabel">Tanlangan murojaatlar: 0 ta</strong>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="num-col">№</th>
+                    <th>Sana va vaqt (GMT+5)</th>
+                    <th>Murojaat turi</th>
+                    <th>Manba</th>
+                    <th>Holati</th>
+                    <th>Murojaat matni</th>
+                  </tr>
+                </thead>
+                <tbody id="reportPreviewBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. SETTINGS -->
+        <section id="sec-settings" class="dashboard-section" hidden>
+          <div class="section-header">
+            <h2>Sozlamalar</h2>
+          </div>
+
+          <form id="settingsForm">
+            <div class="settings-grid">
+              <div class="panel-card">
+                <h3 style="margin-top:0;">Telegram xabarnomalari (chiquvchi)</h3>
+                <div class="field">
+                  <label class="check-label">
+                    <input id="setTelegramEnabled" type="checkbox">
+                    <span>Yangi murojaatlarni Telegramga yuborishni yoqish</span>
+                  </label>
+                </div>
+                <div class="field">
+                  <label for="setTelegramToken">Telegram Bot Token (o‘zgartirmaslik uchun bo‘sh qoldiring)</label>
+                  <input id="setTelegramToken" type="text" class="input-control" placeholder="123456:ABC-DEF..." autocomplete="off" autocorrect="off" spellcheck="false">
+                </div>
+                <div class="field">
+                  <label for="setTelegramChatId">Telegram Chat ID</label>
+                  <input id="setTelegramChatId" type="text" class="input-control" placeholder="-1001234567890" autocorrect="off" spellcheck="false">
+                </div>
+                <div class="field">
+                  <label class="check-label">
+                    <input id="setTelegramActionsEnabled" type="checkbox">
+                    <span>Guruh xabarlarida holat tugmalarini chiqarish</span>
+                  </label>
+                </div>
+                <div class="field">
+                  <label for="setTelegramAdminIds">Tugmalarni bosa oladiganlarning Telegram ID raqami (vergul bilan)</label>
+                  <input id="setTelegramAdminIds" type="text" class="input-control" placeholder="123456789, 987654321" autocomplete="off" spellcheck="false" aria-describedby="telegramAdminIdsHint">
+                  <div id="telegramAdminIdsHint" style="font-size:0.8rem; color:var(--muted); margin-top:0.35rem;">
+                    ID raqamingizni bilish uchun guruhdagi tugmani bosing: ruxsat bo‘lmasa, bot uni ko‘rsatadi.
+                  </div>
+                </div>
+                <button type="button" id="testTelegramBtn" class="btn btn-secondary">📨 Test xabar yuborish</button>
+              </div>
+
+              <div class="panel-card">
+                <h3 style="margin-top:0;">Murojaat qabul qiluvchi bot (kiruvchi)</h3>
+                <p style="margin:0 0 1rem; color:var(--muted); font-size:0.88rem;">
+                  Foydalanuvchilar murojaat yozadigan Telegram botni ulang. Undan kelgan murojaatlar shu panelga tushadi.
+                </p>
+                <div class="field">
+                  <label class="check-label">
+                    <input id="setBotApiEnabled" type="checkbox">
+                    <span>Bot orqali murojaat qabul qilishni yoqish</span>
+                  </label>
+                </div>
+                <div class="field">
+                  <label for="setBotApiToken">Bot tokeni (o‘zgartirmaslik uchun bo‘sh qoldiring)</label>
+                  <input id="setBotApiToken" type="text" class="input-control" placeholder="123456:ABC-DEF..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+                </div>
+                <div id="botApiHint" style="font-size:0.8rem; color:var(--muted); overflow-wrap:anywhere;"></div>
+              </div>
+
+              <div class="panel-card">
+                <h3 style="margin-top:0;">Xavfsizlik va Spam Cheklovi</h3>
+                <div class="field">
+                  <label for="setRateLimit">15 daqiqalik spam cheklovi (maksimal so‘rovlar soni)</label>
+                  <input id="setRateLimit" type="number" min="1" max="1000" class="input-control" required>
+                </div>
+              </div>
+
+              <div class="panel-card">
+                <h3 style="margin-top:0;">Admin login, parol va panel manzili</h3>
+                <p style="margin:0 0 1rem; color:var(--muted); font-size:0.88rem;">
+                  O‘zgartirish kerak bo‘lmagan maydonlarni o‘zgarishsiz qoldiring. Har qanday o‘zgarish uchun joriy parol talab qilinadi.
+                </p>
+                <div class="field">
+                  <label for="setUsername">Login</label>
+                  <input id="setUsername" type="text" class="input-control" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="50">
+                </div>
+                <div class="field">
+                  <label for="setNewPassword">Yangi parol (kamida 8 ta belgi, harf va raqam)</label>
+                  <div class="password-wrap">
+                    <input id="setNewPassword" type="password" class="input-control" autocomplete="new-password" minlength="8" maxlength="128">
+                    <button type="button" class="toggle-pwd-btn" data-toggle-password="setNewPassword" aria-pressed="false">Ko‘rsat</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="setConfirmPassword">Yangi parolni takrorlang</label>
+                  <div class="password-wrap">
+                    <input id="setConfirmPassword" type="password" class="input-control" autocomplete="new-password" maxlength="128">
+                    <button type="button" class="toggle-pwd-btn" data-toggle-password="setConfirmPassword" aria-pressed="false">Ko‘rsat</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="setAdminPath">Admin panel manzili</label>
+                  <input id="setAdminPath" type="text" class="input-control" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64" pattern="[a-z0-9][a-z0-9\-]{7,63}">
+                  <div id="adminPathHint" style="font-size:0.8rem; color:var(--muted); margin-top:0.35rem;"></div>
+                </div>
+                <hr style="border:0; border-top:1px solid var(--border-soft); margin:1rem 0;">
+                <div class="field">
+                  <label for="setOldPassword">Joriy parol</label>
+                  <div class="password-wrap">
+                    <input id="setOldPassword" type="password" class="input-control" autocomplete="current-password">
+                    <button type="button" class="toggle-pwd-btn" data-toggle-password="setOldPassword" aria-pressed="false">Ko‘rsat</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
+              <button id="saveSettingsBtn" type="submit" class="btn btn-primary">💾 Sozlamalarni saqlash</button>
+            </div>
+            <div id="settingsAlert" class="inline-alert" role="status" aria-live="polite" hidden></div>
+          </form>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const TOKEN_KEY = 'kiuf_admin_jwt';
+      const MONTHS_UZ = [
+        'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun',
+        'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'
+      ];
+
+      const loginView = document.getElementById('loginView');
+      const dashboardView = document.getElementById('dashboardView');
+      const loginForm = document.getElementById('loginForm');
+      const loginUsername = document.getElementById('loginUsername');
+      const loginPassword = document.getElementById('loginPassword');
+      const loginError = document.getElementById('loginError');
+      const sidebar = document.getElementById('sidebar');
+      const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+
+      const state = {
+        currentSection: 'active',
+        activePage: 1,
+        archivePage: 1,
+        archiveStatusTab: '',
+      };
+
+      function getToken() {
+        return localStorage.getItem(TOKEN_KEY) || '';
+      }
+
+      function setToken(token) {
+        if (token) localStorage.setItem(TOKEN_KEY, token);
+        else localStorage.removeItem(TOKEN_KEY);
+      }
+
+      function showLogin(msg) {
+        dashboardView.hidden = true;
+        loginView.hidden = false;
+        if (msg) {
+          loginError.textContent = msg;
+          loginError.hidden = false;
+        } else {
+          loginError.hidden = true;
+        }
+      }
+
+      function showDashboard() {
+        loginView.hidden = true;
+        dashboardView.hidden = false;
+        loadSection(state.currentSection);
+      }
+
+      async function apiFetch(url, options = {}) {
+        const headers = Object.assign({}, options.headers || {});
+        const token = getToken();
+        if (token) headers.Authorization = 'Bearer ' + token;
+
+        const res = await fetch(url, Object.assign({}, options, { headers }));
+        if (res.status === 401) {
+          setToken('');
+          showLogin('Sessiya muddati tugadi. Qaytadan kiring.');
+          throw new Error('Unauthorized');
+        }
+        return res;
+      }
+
+      // Password reveal toggles
+      document.querySelectorAll('[data-toggle-password]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const input = document.getElementById(btn.dataset.togglePassword);
+          if (!input) return;
+          const isPwd = input.type === 'password';
+          input.type = isPwd ? 'text' : 'password';
+          btn.setAttribute('aria-pressed', String(isPwd));
+          btn.textContent = isPwd ? 'Yashir' : 'Ko‘rsat';
+        });
+      });
+
+      function getTashkentCurrentYear() {
+        try {
+          return Number(
+            new Intl.DateTimeFormat('en-CA', {
+              timeZone: 'Asia/Tashkent',
+              year: 'numeric',
+            }).format(new Date())
+          );
+        } catch (_e) {
+          return new Date().getFullYear();
+        }
+      }
+
+      function populateYearSelect(sel, years, defaultYear, selectedValue) {
+        const list = Array.isArray(years) && years.length > 0 ? years : [defaultYear];
+        const targetVal = selectedValue !== undefined ? String(selectedValue) : String(defaultYear);
+        sel.innerHTML = '';
+
+        list.forEach((y) => {
+          const opt = document.createElement('option');
+          opt.value = String(y);
+          opt.textContent = String(y);
+          if (y === defaultYear) opt.defaultSelected = true;
+          sel.appendChild(opt);
+        });
+
+        const allOpt = document.createElement('option');
+        allOpt.value = '';
+        allOpt.textContent = 'Barcha yillar';
+        sel.appendChild(allOpt);
+
+        const hasTarget = Array.from(sel.options).some((o) => o.value === targetVal);
+        sel.value = hasTarget ? targetVal : String(defaultYear);
+      }
+
+      // Populate Year & Month select options
+      function initDateSelects() {
+        const currentYear = getTashkentCurrentYear();
+        const yearSelects = [document.getElementById('activeYear'), document.getElementById('archiveYear')];
+        yearSelects.forEach((sel) => {
+          populateYearSelect(sel, [currentYear], currentYear, String(currentYear));
+        });
+
+        const monthSelects = [document.getElementById('activeMonth'), document.getElementById('archiveMonth')];
+        monthSelects.forEach((sel) => {
+          sel.innerHTML = '';
+          const allOpt = document.createElement('option');
+          allOpt.value = '';
+          allOpt.textContent = 'Barcha oylar';
+          allOpt.defaultSelected = true;
+          sel.appendChild(allOpt);
+          MONTHS_UZ.forEach((name, idx) => {
+            const opt = document.createElement('option');
+            opt.value = String(idx + 1);
+            opt.textContent = name;
+            sel.appendChild(opt);
+          });
+        });
+      }
+
+      // Login
+      loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        loginError.hidden = true;
+        const btn = document.getElementById('loginSubmitBtn');
+        btn.disabled = true;
+        try {
+          const res = await fetch('/api/admin/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              username: loginUsername.value.trim(),
+              password: loginPassword.value,
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.token) {
+            loginError.textContent = data.message || 'Kirishda xatolik yuz berdi.';
+            loginError.hidden = false;
+            return;
+          }
+          setToken(data.token);
+          loginPassword.value = '';
+          showDashboard();
+        } catch (_err) {
+          loginError.textContent = 'Server bilan bog‘lanishda xatolik.';
+          loginError.hidden = false;
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('logoutBtn').addEventListener('click', () => {
+        setToken('');
+        showLogin();
+      });
+
+      mobileMenuBtn.addEventListener('click', () => {
+        const isOpen = sidebar.classList.toggle('open');
+        mobileMenuBtn.setAttribute('aria-expanded', String(isOpen));
+      });
+
+      // Navigation
+      document.querySelectorAll('[data-nav]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.nav;
+          state.currentSection = target;
+          document.querySelectorAll('[data-nav]').forEach((b) => {
+            b.setAttribute('aria-current', b === btn ? 'page' : 'false');
+          });
+          document.querySelectorAll('.dashboard-section').forEach((sec) => {
+            sec.hidden = sec.id !== 'sec-' + target;
+          });
+          sidebar.classList.remove('open');
+          mobileMenuBtn.setAttribute('aria-expanded', 'false');
+          loadSection(target);
+        });
+      });
+
+      function loadSection(section) {
+        if (section === 'active') loadFeedbacks('active');
+        else if (section === 'archive') loadFeedbacks('archive');
+        else if (section === 'stats') loadStats();
+        else if (section === 'report') loadReportPreview();
+        else if (section === 'settings') loadSettings();
+      }
+
+      // Status badge class helper
+      function statusBadgeClass(status) {
+        if (status === 'Yangi') return 'badge-status-Yangi';
+        if (status === 'Arxivlandi') return 'badge-status-Arxivlandi';
+        if (status === 'Foydasiz') return 'badge-status-Foydasiz';
+        return 'badge-status-reviewed';
+      }
+
+      function renderFeedbackCard(item, section) {
+        const card = document.createElement('article');
+        card.className = 'feedback-card';
+
+        const mainCol = document.createElement('div');
+        mainCol.className = 'feedback-main';
+
+        const badges = document.createElement('div');
+        badges.className = 'badge-group';
+
+        const typeBadge = document.createElement('span');
+        typeBadge.className = 'badge badge-type-' + item.type;
+        typeBadge.textContent = item.type;
+
+        const statusBadge = document.createElement('span');
+        statusBadge.className = 'badge ' + statusBadgeClass(item.status);
+        statusBadge.textContent = item.status;
+
+        badges.append(typeBadge, statusBadge);
+
+        if (item.source === 'bot') {
+          const sourceBadge = document.createElement('span');
+          sourceBadge.className = 'badge badge-source-bot';
+          sourceBadge.textContent = '🤖 Bot';
+          sourceBadge.title = 'Telegram bot orqali yuborilgan';
+          badges.append(sourceBadge);
+        }
+
+        const msgP = document.createElement('p');
+        msgP.className = 'feedback-message';
+        msgP.textContent = item.message;
+
+        mainCol.append(badges, msgP);
+
+        const sideCol = document.createElement('div');
+        sideCol.className = 'feedback-side';
+
+        const dateSpan = document.createElement('span');
+        dateSpan.className = 'feedback-date';
+        dateSpan.textContent = '🕒 ' + item.formatted_date + ' (GMT+5)';
+
+        const actions = document.createElement('div');
+        actions.className = 'feedback-actions';
+
+        if (section === 'active') {
+          if (item.status !== 'Ko‘rib chiqildi') {
+            actions.appendChild(createStatusBtn(item.id, 'Ko‘rib chiqildi', '✓ Ko‘rib chiqildi', 'btn btn-success', section));
+          }
+          actions.appendChild(createStatusBtn(item.id, 'Arxivlandi', '📦 Arxivlash', 'btn btn-archive', section));
+          actions.appendChild(createStatusBtn(item.id, 'Foydasiz', '🚫 Foydasiz', 'btn btn-danger', section));
+        } else {
+          actions.appendChild(createStatusBtn(item.id, 'Yangi', '↩ Faolga qaytarish', 'btn btn-archive', section));
+        }
+
+        sideCol.append(dateSpan, actions);
+        card.append(mainCol, sideCol);
+        return card;
+      }
+
+      function createStatusBtn(id, newStatus, label, className, section) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = className;
+        btn.textContent = label;
+        btn.addEventListener('click', async () => {
+          btn.disabled = true;
+          try {
+            const res = await apiFetch('/api/admin/feedbacks/' + id + '/status', {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ status: newStatus }),
+            });
+            if (res.ok) {
+              loadFeedbacks(section);
+            }
+          } catch (_e) {
+            btn.disabled = false;
+          }
+        });
+        return btn;
+      }
+
+      function renderPagination(container, page, totalPages, total, onPageChange) {
+        container.innerHTML = '';
+        if (total === 0) return;
+
+        const info = document.createElement('span');
+        info.style.color = 'var(--muted)';
+        info.style.fontSize = '0.9rem';
+        info.textContent = 'Sahifa ' + page + ' / ' + totalPages + ' (Jami: ' + total + ' ta)';
+
+        const controls = document.createElement('div');
+        controls.style.display = 'flex';
+        controls.style.gap = '0.5rem';
+
+        const prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.className = 'btn btn-secondary';
+        prevBtn.textContent = '← Oldingi';
+        prevBtn.disabled = page <= 1;
+        prevBtn.addEventListener('click', () => onPageChange(page - 1));
+
+        const nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
+        nextBtn.className = 'btn btn-secondary';
+        nextBtn.textContent = 'Keyingi →';
+        nextBtn.disabled = page >= totalPages;
+        nextBtn.addEventListener('click', () => onPageChange(page + 1));
+
+        controls.append(prevBtn, nextBtn);
+        container.append(info, controls);
+      }
+
+      async function loadFeedbacks(section) {
+        const isActive = section === 'active';
+        const listEl = document.getElementById(isActive ? 'activeList' : 'archiveList');
+        const pagEl = document.getElementById(isActive ? 'activePagination' : 'archivePagination');
+        const badgeEl = document.getElementById(isActive ? 'activeTotalBadge' : 'archiveTotalBadge');
+
+        const params = new URLSearchParams({
+          section,
+          page: String(isActive ? state.activePage : state.archivePage),
+          limit: '20',
+        });
+
+        const searchVal = document.getElementById(isActive ? 'activeSearch' : 'archiveSearch').value.trim();
+        const typeVal = document.getElementById(isActive ? 'activeType' : 'archiveType').value;
+        const yearSelect = document.getElementById(isActive ? 'activeYear' : 'archiveYear');
+        const yearVal = yearSelect.value;
+        const monthVal = document.getElementById(isActive ? 'activeMonth' : 'archiveMonth').value;
+        const startDateVal = document.getElementById(isActive ? 'activeStartDate' : 'archiveStartDate').value;
+        const endDateVal = document.getElementById(isActive ? 'activeEndDate' : 'archiveEndDate').value;
+        const statusVal = isActive
+          ? document.getElementById('activeStatus').value
+          : state.archiveStatusTab;
+
+        if (searchVal) params.set('search', searchVal);
+        if (typeVal) params.set('type', typeVal);
+        if (statusVal) params.set('status', statusVal);
+        if (startDateVal || endDateVal) {
+          if (startDateVal) params.set('startDate', startDateVal);
+          if (endDateVal) params.set('endDate', endDateVal);
+        } else {
+          if (yearVal) params.set('year', yearVal);
+          if (monthVal) params.set('month', monthVal);
+        }
+
+        listEl.innerHTML = '<div class="empty-state">Yuklanmoqda...</div>';
+
+        try {
+          const res = await apiFetch('/api/admin/feedbacks?' + params.toString());
+          const data = await res.json();
+          if (Array.isArray(data.availableYears) && data.currentYear) {
+            populateYearSelect(yearSelect, data.availableYears, data.currentYear, yearVal);
+          }
+          badgeEl.textContent = 'Jami: ' + (data.total || 0);
+          listEl.innerHTML = '';
+
+          if (!data.items || data.items.length === 0) {
+            listEl.innerHTML = '<div class="empty-state">Tanlangan mezonlar bo‘yicha murojaat topilmadi.</div>';
+            pagEl.innerHTML = '';
+            return;
+          }
+
+          data.items.forEach((item) => {
+            listEl.appendChild(renderFeedbackCard(item, section));
+          });
+
+          renderPagination(pagEl, data.page, data.totalPages, data.total, (nextPage) => {
+            if (isActive) state.activePage = nextPage;
+            else state.archivePage = nextPage;
+            loadFeedbacks(section);
+          });
+        } catch (_e) {
+          listEl.innerHTML = '<div class="empty-state">Ma’lumotlarni yuklashda xatolik yuz berdi.</div>';
+        }
+      }
+
+      document.getElementById('activeFilterForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.activePage = 1;
+        loadFeedbacks('active');
+      });
+
+      document.getElementById('activeResetBtn').addEventListener('click', () => {
+        document.getElementById('activeFilterForm').reset();
+        state.activePage = 1;
+        loadFeedbacks('active');
+      });
+
+      document.getElementById('archiveFilterForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.archivePage = 1;
+        loadFeedbacks('archive');
+      });
+
+      document.getElementById('archiveResetBtn').addEventListener('click', () => {
+        document.getElementById('archiveFilterForm').reset();
+        state.archivePage = 1;
+        loadFeedbacks('archive');
+      });
+
+      document.querySelectorAll('[data-archive-tab]').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          state.archiveStatusTab = tab.dataset.archiveTab;
+          state.archivePage = 1;
+          document.querySelectorAll('[data-archive-tab]').forEach((t) => {
+            t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+          });
+          loadFeedbacks('archive');
+        });
+      });
+
+      // Statistics
+      async function loadStats() {
+        try {
+          const res = await apiFetch('/api/admin/stats');
+          const data = await res.json();
+          const s = data.summary || {};
+
+          document.getElementById('statTotal').textContent = s.total || 0;
+          document.getElementById('statShikoyat').textContent = s.shikoyat || 0;
+          document.getElementById('statTaklif').textContent = s.taklif || 0;
+          document.getElementById('statBoshqa').textContent = s.boshqa || 0;
+
+          renderMonthlyChart(data.byMonth || []);
+          renderYearlyTable(data.byYear || []);
+        } catch (_e) {
+          // Handled by apiFetch
+        }
+      }
+
+      function renderYearlyTable(byYear) {
+        const tbody = document.getElementById('yearlyStatsBody');
+        tbody.innerHTML = '';
+        if (byYear.length === 0) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 5;
+          td.className = 'num-col';
+          td.textContent = 'Ma’lumotlar mavjud emas';
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+        byYear.forEach((row) => {
+          const tr = document.createElement('tr');
+          [row.year + '-yil', row.shikoyat, row.taklif, row.boshqa, row.total].forEach((val, idx) => {
+            const td = document.createElement('td');
+            if (idx > 0) td.className = 'num-col';
+            if (idx === 0 || idx === 4) td.style.fontWeight = '700';
+            td.textContent = String(val);
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderMonthlyChart(byMonth) {
+        const wrap = document.getElementById('monthlyChartWrap');
+        wrap.innerHTML = '';
+        if (byMonth.length === 0) {
+          wrap.innerHTML = '<div class="empty-state">Diagramma uchun ma’lumotlar yo‘q.</div>';
+          return;
+        }
+
+        // Show chronologically up to 12 most recent months
+        const rows = byMonth.slice(0, 12).reverse();
+        const maxVal = Math.max(
+          1,
+          ...rows.map((r) => Math.max(r.shikoyat || 0, r.taklif || 0, r.boshqa || 0))
+        );
+
+        const groupWidth = 86;
+        const padLeft = 40;
+        const padBottom = 42;
+        const padTop = 20;
+        const chartHeight = 190;
+        const svgWidth = Math.max(540, padLeft + rows.length * groupWidth + 20);
+        const svgHeight = padTop + chartHeight + padBottom;
+
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('width', String(svgWidth));
+        svg.setAttribute('height', String(svgHeight));
+        svg.setAttribute('role', 'img');
+        svg.setAttribute('aria-label', 'Oylar kesimida murojaatlar diagrammasi');
+
+        // Horizontal grid lines
+        for (let step = 0; step <= 4; step += 1) {
+          const val = Math.round((maxVal * step) / 4);
+          const y = padTop + chartHeight - (chartHeight * step) / 4;
+
+          const line = document.createElementNS(svgNS, 'line');
+          line.setAttribute('x1', String(padLeft));
+          line.setAttribute('x2', String(svgWidth - 10));
+          line.setAttribute('y1', String(y));
+          line.setAttribute('y2', String(y));
+          line.setAttribute('stroke', '#e2e8f0');
+          svg.appendChild(line);
+
+          const label = document.createElementNS(svgNS, 'text');
+          label.setAttribute('x', String(padLeft - 8));
+          label.setAttribute('y', String(y + 4));
+          label.setAttribute('text-anchor', 'end');
+          label.setAttribute('font-size', '11');
+          label.setAttribute('fill', '#64748b');
+          label.textContent = String(val);
+          svg.appendChild(label);
+        }
+
+        const series = [
+          { key: 'shikoyat', color: '#dc2626', label: 'Shikoyat' },
+          { key: 'taklif', color: '#2563eb', label: 'Taklif' },
+          { key: 'boshqa', color: '#64748b', label: 'Boshqa' },
+        ];
+
+        rows.forEach((row, idx) => {
+          const gx = padLeft + idx * groupWidth + 14;
+          series.forEach((s, sIdx) => {
+            const val = row[s.key] || 0;
+            const barH = (val / maxVal) * chartHeight;
+            const x = gx + sIdx * 20;
+            const y = padTop + chartHeight - barH;
+
+            const rect = document.createElementNS(svgNS, 'rect');
+            rect.setAttribute('x', String(x));
+            rect.setAttribute('y', String(y));
+            rect.setAttribute('width', '16');
+            rect.setAttribute('height', String(Math.max(barH, val > 0 ? 3 : 0)));
+            rect.setAttribute('rx', '3');
+            rect.setAttribute('fill', s.color);
+
+            const title = document.createElementNS(svgNS, 'title');
+            title.textContent = MONTHS_UZ[(row.month || 1) - 1] + ' ' + row.year + ' — ' + s.label + ': ' + val;
+            rect.appendChild(title);
+            svg.appendChild(rect);
+          });
+
+          const mLabel = document.createElementNS(svgNS, 'text');
+          mLabel.setAttribute('x', String(gx + 26));
+          mLabel.setAttribute('y', String(padTop + chartHeight + 18));
+          mLabel.setAttribute('text-anchor', 'middle');
+          mLabel.setAttribute('font-size', '11');
+          mLabel.setAttribute('fill', '#334155');
+          mLabel.textContent = MONTHS_UZ[(row.month || 1) - 1].slice(0, 3) + ' ' + String(row.year).slice(-2);
+          svg.appendChild(mLabel);
+        });
+
+        wrap.appendChild(svg);
+      }
+
+      document.getElementById('refreshStatsBtn').addEventListener('click', loadStats);
+
+      // Report & Excel
+      const reportPeriod = document.getElementById('reportPeriod');
+      const customStartWrap = document.getElementById('customStartWrap');
+      const customEndWrap = document.getElementById('customEndWrap');
+      const repTypeAll = document.getElementById('repTypeAll');
+      const repTypeCbs = Array.from(document.querySelectorAll('.rep-type-cb'));
+      const repStatusAll = document.getElementById('repStatusAll');
+      const repStatusCbs = Array.from(document.querySelectorAll('.rep-status-cb'));
+
+      reportPeriod.addEventListener('change', () => {
+        const isCustom = reportPeriod.value === 'custom';
+        customStartWrap.hidden = !isCustom;
+        customEndWrap.hidden = !isCustom;
+      });
+
+      function bindMasterCheckbox(master, children) {
+        master.addEventListener('change', () => {
+          children.forEach((cb) => { cb.checked = master.checked; });
+        });
+        children.forEach((cb) => {
+          cb.addEventListener('change', () => {
+            master.checked = children.every((c) => c.checked);
+          });
+        });
+      }
+
+      bindMasterCheckbox(repTypeAll, repTypeCbs);
+      bindMasterCheckbox(repStatusAll, repStatusCbs);
+
+      function buildReportParams() {
+        const params = new URLSearchParams();
+        params.set('period', reportPeriod.value);
+        if (reportPeriod.value === 'custom') {
+          const s = document.getElementById('reportStartDate').value;
+          const e = document.getElementById('reportEndDate').value;
+          if (s) params.set('startDate', s);
+          if (e) params.set('endDate', e);
+        }
+        const selectedTypes = repTypeCbs.filter((cb) => cb.checked).map((cb) => cb.value);
+        params.set('types', selectedTypes.join(','));
+
+        const selectedStatuses = repStatusCbs
+          .filter((cb) => cb.checked)
+          .flatMap((cb) => cb.value.split(','));
+        params.set('statuses', selectedStatuses.join(','));
+        return params;
+      }
+
+      async function loadReportPreview() {
+        const tbody = document.getElementById('reportPreviewBody');
+        const label = document.getElementById('reportSummaryLabel');
+        const params = buildReportParams();
+
+        tbody.innerHTML = '<tr><td colspan="6" class="num-col">Yuklanmoqda...</td></tr>';
+        try {
+          const res = await apiFetch('/api/admin/report-preview?' + params.toString());
+          const data = await res.json();
+          label.textContent = (data.periodLabel || 'Hisobot') + ' — Jami: ' + (data.total || 0) + ' ta murojaat' +
+            (data.shown < data.total ? ' (oldindan ko‘rishda oxirgi ' + data.shown + ' tasi; to‘liq ro‘yxat Excel faylida)' : '');
+          tbody.innerHTML = '';
+
+          if (!data.items || data.items.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="num-col">Tanlangan parametrlar bo‘yicha ma’lumot topilmadi.</td></tr>';
+            return;
+          }
+
+          data.items.forEach((item, idx) => {
+            const tr = document.createElement('tr');
+            const cells = [
+              String(idx + 1),
+              item.formatted_date,
+              item.type,
+              item.source === 'bot' ? 'Bot' : 'Sayt',
+              item.status,
+              item.message,
+            ];
+            cells.forEach((val, cIdx) => {
+              const td = document.createElement('td');
+              if (cIdx === 0) td.className = 'num-col';
+              if (cIdx === 5) td.style.whiteSpace = 'pre-wrap';
+              td.textContent = val;
+              tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+          });
+        } catch (_e) {
+          tbody.innerHTML = '<tr><td colspan="6" class="num-col">Xatolik yuz berdi.</td></tr>';
+        }
+      }
+
+      document.getElementById('reportFilterForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        loadReportPreview();
+      });
+
+      document.getElementById('downloadExcelBtn').addEventListener('click', async () => {
+        const btn = document.getElementById('downloadExcelBtn');
+        btn.disabled = true;
+        try {
+          const params = buildReportParams();
+          const res = await apiFetch('/api/admin/export-excel?' + params.toString());
+          if (!res.ok) throw new Error('Export failed');
+          const blob = await res.blob();
+          const disposition = res.headers.get('Content-Disposition') || '';
+          const match = disposition.match(/filename="([^"]+)"/);
+          const filename = match ? match[1] : 'KIUF_Hisobot.xlsx';
+
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+        } catch (_e) {
+          alert('Excel faylini yuklab olishda xatolik yuz berdi.');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // Settings
+      const settingsAlert = document.getElementById('settingsAlert');
+
+      function showSettingsAlert(type, message) {
+        settingsAlert.className = 'inline-alert ' + type;
+        settingsAlert.textContent = message;
+        settingsAlert.hidden = false;
+      }
+
+      function fillSettingsForm(settings) {
+        document.getElementById('setTelegramEnabled').checked = Boolean(settings.telegram_enabled);
+        const tokenInput = document.getElementById('setTelegramToken');
+        tokenInput.value = '';
+        tokenInput.placeholder = settings.telegram_bot_token_masked
+          ? 'Saqlangan: ' + settings.telegram_bot_token_masked
+          : '123456:ABC-DEF...';
+        document.getElementById('setTelegramChatId').value = settings.telegram_chat_id || '';
+        document.getElementById('setTelegramActionsEnabled').checked = Boolean(settings.telegram_actions_enabled);
+        document.getElementById('setTelegramAdminIds').value = settings.telegram_admin_ids || '';
+        document.getElementById('setBotApiEnabled').checked = Boolean(settings.bot_api_enabled);
+        const botTokenInput = document.getElementById('setBotApiToken');
+        botTokenInput.value = '';
+        botTokenInput.placeholder = settings.bot_api_token_hint
+          ? 'Saqlangan: ' + settings.bot_api_token_hint
+          : '123456:ABC-DEF...';
+        document.getElementById('botApiHint').textContent =
+          'API manzili: ' + window.location.origin + '/api/bot/feedback';
+        document.getElementById('setRateLimit').value = String(settings.rate_limit_max || 5);
+        document.getElementById('setUsername').value = settings.admin_username || '';
+        document.getElementById('setAdminPath').value = settings.admin_path || '';
+        document.getElementById('adminPathHint').textContent =
+          'Joriy manzil: ' + window.location.origin + '/' + (settings.admin_path || '');
+        ['setOldPassword', 'setNewPassword', 'setConfirmPassword'].forEach((id) => {
+          document.getElementById(id).value = '';
+        });
+      }
+
+      async function loadSettings() {
+        settingsAlert.hidden = true;
+        try {
+          const res = await apiFetch('/api/admin/settings');
+          const data = await res.json();
+          if (data.settings) fillSettingsForm(data.settings);
+        } catch (_e) {
+          showSettingsAlert('error', 'Sozlamalarni yuklashda xatolik yuz berdi.');
+        }
+      }
+
+      document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        settingsAlert.hidden = true;
+        const saveBtn = document.getElementById('saveSettingsBtn');
+        saveBtn.disabled = true;
+
+        const payload = {
+          telegram_enabled: document.getElementById('setTelegramEnabled').checked,
+          telegram_bot_token: document.getElementById('setTelegramToken').value.trim(),
+          telegram_chat_id: document.getElementById('setTelegramChatId').value.trim(),
+          telegram_actions_enabled: document.getElementById('setTelegramActionsEnabled').checked,
+          telegram_admin_ids: document.getElementById('setTelegramAdminIds').value.trim(),
+          bot_api_enabled: document.getElementById('setBotApiEnabled').checked,
+          bot_api_token: document.getElementById('setBotApiToken').value.trim(),
+          rate_limit_max: Number(document.getElementById('setRateLimit').value),
+        };
+
+        const oldPassword = document.getElementById('setOldPassword').value;
+        const newPassword = document.getElementById('setNewPassword').value;
+        const confirmPassword = document.getElementById('setConfirmPassword').value;
+        if (newPassword !== confirmPassword) {
+          showSettingsAlert('error', 'Yangi parol va uning takrori mos kelmadi.');
+          saveBtn.disabled = false;
+          return;
+        }
+        payload.newUsername = document.getElementById('setUsername').value.trim();
+        payload.newAdminPath = document.getElementById('setAdminPath').value.trim().toLowerCase();
+        if (newPassword) payload.newPassword = newPassword;
+        if (oldPassword) payload.oldPassword = oldPassword;
+
+        try {
+          const res = await apiFetch('/api/admin/settings', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.success) {
+            showSettingsAlert('error', data.message || 'Saqlashda xatolik yuz berdi.');
+            return;
+          }
+          if (data.token) setToken(data.token);
+          if (data.settings) fillSettingsForm(data.settings);
+          if (data.adminPathChanged && data.settings) {
+            const newUrl = window.location.origin + '/' + data.settings.admin_path;
+            showSettingsAlert(
+              'success',
+              (data.message || 'Sozlamalar saqlandi!') + ' Yangi panel manzili: ' + newUrl + ' — uni saqlab qo‘ying. 5 soniyadan so‘ng yangi manzilga o‘tiladi.'
+            );
+            setTimeout(() => window.location.replace(newUrl), 5000);
+            return;
+          }
+          showSettingsAlert('success', data.message || 'Sozlamalar saqlandi!');
+        } catch (_e) {
+          showSettingsAlert('error', 'Server bilan bog‘lanishda xatolik.');
+        } finally {
+          saveBtn.disabled = false;
+        }
+      });
+
+      document.getElementById('testTelegramBtn').addEventListener('click', async () => {
+        const btn = document.getElementById('testTelegramBtn');
+        btn.disabled = true;
+        settingsAlert.hidden = true;
+        try {
+          const res = await apiFetch('/api/admin/settings/test-telegram', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              telegram_bot_token: document.getElementById('setTelegramToken').value.trim(),
+              telegram_chat_id: document.getElementById('setTelegramChatId').value.trim(),
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.success) {
+            showSettingsAlert('error', data.message || 'Test xabar yuborilmadi.');
+            return;
+          }
+          showSettingsAlert('success', data.message);
+        } catch (_e) {
+          showSettingsAlert('error', 'Test xabar yuborishda xatolik.');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // Boot
+      initDateSelects();
+      if (getToken()) {
+        showDashboard();
+      } else {
+        showLogin();
+      }
+    })();
+  </script>
+</body>
+</html>

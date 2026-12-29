@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KIUF Anonim Shikoyat va Takliflar Portali</title>
+  <link rel="icon" type="image/png" href="/kiuf-logo.png">
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --border-strong: #64748b;
+      --primary: #1e3a8a;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+      --success-border: #86efac;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --danger-border: #fca5a5;
+      --shield-bg: #eef2ff;
+      --shield-border: #c7d2fe;
+      --radius: 14px;
+      --shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Malgun Gothic", sans-serif;
+      line-height: 1.5;
+      color: var(--text);
+      background: linear-gradient(160deg, #eff6ff 0%, #f8fafc 45%, #eef2ff 100%);
+      padding: clamp(0.65rem, 1.8vh, 1.25rem) clamp(0.75rem, 2vw, 1.5rem);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .portal-shell {
+      width: 100%;
+      max-width: 1080px;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(0.75rem, 1.6vh, 1.1rem);
+    }
+
+    /* Top Navbar */
+    .topbar {
+      background: var(--surface);
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius);
+      box-shadow: 0 6px 20px -6px rgba(15, 23, 42, 0.08);
+      padding: 0.65rem 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      min-width: 0;
+    }
+
+    .nav-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1.5px solid #dbeafe;
+      background: #ffffff;
+    }
+
+    .nav-brand-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .nav-brand-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+
+    .nav-brand-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    .lang-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 0.25rem;
+    }
+
+    .lang-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      min-height: 36px;
+      padding: 0.35rem 0.75rem;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .lang-btn:hover {
+      color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .lang-btn[aria-pressed="true"] {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(30, 58, 138, 0.22);
+    }
+
+    .lang-btn:focus-visible {
+      outline: 3px solid #2563eb;
+      outline-offset: 2px;
+    }
+
+    .lang-code {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 0.12rem 0.35rem;
+      border-radius: 4px;
+      background: rgba(15, 23, 42, 0.08);
+      letter-spacing: 0.03em;
+    }
+
+    .lang-btn[aria-pressed="true"] .lang-code {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+
+    /* Main Split Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: clamp(1.15rem, 2.2vh, 1.75rem) clamp(1.25rem, 2.5vw, 2rem);
+      display: grid;
+      grid-template-columns: minmax(280px, 370px) minmax(0, 650px);
+      gap: clamp(1.25rem, 3vw, 2.25rem);
+      align-items: stretch;
+    }
+
+    .info-pane {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.15rem;
+      padding-inline-end: clamp(0rem, 1.5vw, 1rem);
+      border-inline-end: 1px solid #e2e8f0;
+    }
+
+    .portal-header {
+      text-align: left;
+    }
+
+    .portal-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.3rem 0.8rem;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      border: 1px solid #bfdbfe;
+      margin-block-end: 0.75rem;
+    }
+
+    h1 {
+      margin: 0 0 0.45rem;
+      font-size: clamp(1.35rem, 2.2vw, 1.78rem);
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.24;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .anonymity-notice {
+      display: flex;
+      gap: 0.8rem;
+      align-items: flex-start;
+      background: var(--shield-bg);
+      border: 1px solid var(--shield-border);
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+      margin-top: 1.05rem;
+    }
+
+    .anonymity-icon {
+      flex: 0 0 auto;
+      width: 24px;
+      height: 24px;
+      color: var(--primary);
+      margin-top: 2px;
+    }
+
+    .anonymity-notice h2 {
+      margin: 0 0 0.25rem;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .anonymity-notice p {
+      margin: 0;
+      font-size: 0.87rem;
+      color: #334155;
+      line-height: 1.48;
+    }
+
+    .form-pane {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    fieldset.type-group {
+      border: 0;
+      padding: 0;
+      margin: 0 0 0.95rem;
+    }
+
+    fieldset.type-group legend {
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-block-end: 0.45rem;
+      color: var(--text);
+      padding: 0;
+    }
+
+    .type-options {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.65rem;
+    }
+
+    .type-option {
+      position: relative;
+    }
+
+    .type-option input[type="radio"] {
+      position: absolute;
+      opacity: 0;
+      width: 1px;
+      height: 1px;
+    }
+
+    .type-label {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      min-height: 46px;
+      padding: 0.5rem 0.7rem;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: #f8fafc;
+      font-weight: 600;
+      font-size: 0.93rem;
+      color: var(--text);
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+      user-select: none;
+    }
+
+    .type-label:hover {
+      border-color: #93c5fd;
+      background: var(--primary-soft);
+    }
+
+    .type-option input[type="radio"]:checked + .type-label {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+
+    .type-option input[type="radio"]:focus-visible + .type-label {
+      outline: 3px solid #2563eb;
+      outline-offset: 2px;
+    }
+
+    .type-emoji {
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      margin-block-end: 0.95rem;
+    }
+
+    .field-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    label.field-label {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text);
+    }
+
+    .char-counter {
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hint {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin: 0 0 0.2rem;
+    }
+
+    textarea {
+      width: 100%;
+      max-width: 650px;
+      min-height: 265px;
+      padding: 0.8rem 0.95rem;
+      font: inherit;
+      font-size: max(1rem, 1em);
+      line-height: 1.55;
+      color: var(--text);
+      background: #ffffff;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 10px;
+      resize: vertical;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    textarea:focus-visible {
+      outline: 3px solid #2563eb;
+      outline-offset: 1px;
+      border-color: var(--primary);
+    }
+
+    :is(textarea:user-invalid, textarea.user-invalid-fallback) {
+      border-color: var(--danger);
+      background-color: var(--danger-bg);
+    }
+
+    :is(textarea:user-invalid, textarea.user-invalid-fallback) + .error-msg {
+      display: flex;
+    }
+
+    textarea:user-valid,
+    textarea.user-valid-fallback {
+      border-color: var(--success);
+    }
+
+    .error-msg {
+      display: none;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--danger);
+      font-size: 0.85rem;
+      font-weight: 500;
+      margin-top: 0.15rem;
+    }
+
+    .submit-btn {
+      width: 100%;
+      min-height: 46px;
+      padding: 0.7rem 1.25rem;
+      font: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #ffffff;
+      background: var(--primary);
+      border: 0;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .submit-btn:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .submit-btn:focus-visible {
+      outline: 3px solid #2563eb;
+      outline-offset: 2px;
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .alert-banner {
+      display: none;
+      margin-top: 0.75rem;
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .alert-banner.show {
+      display: flex;
+    }
+
+    .alert-banner.success {
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid var(--success-border);
+    }
+
+    .alert-banner.error {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid var(--danger-border);
+    }
+
+    .portal-footer {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .mobile-footer {
+      display: none;
+    }
+
+    @media (max-width: 860px) {
+      body {
+        align-items: flex-start;
+        padding: 0.85rem 0.75rem 2rem;
+      }
+      .portal-shell {
+        max-width: 680px;
+      }
+      .topbar {
+        padding: 0.75rem 0.9rem;
+      }
+      .card {
+        grid-template-columns: 1fr;
+        gap: 1.25rem;
+      }
+      .info-pane {
+        border-inline-end: 0;
+        border-block-end: 1px solid #e2e8f0;
+        padding-inline-end: 0;
+        padding-block-end: 1.15rem;
+      }
+      .portal-header {
+        text-align: center;
+      }
+      .desktop-footer {
+        display: none;
+      }
+      .mobile-footer {
+        display: block;
+        text-align: center;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .topbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .lang-switcher {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .lang-btn {
+        padding: 0.35rem 0.4rem;
+        font-size: 0.82rem;
+      }
+      .type-options {
+        grid-template-columns: 1fr;
+      }
+      .type-label {
+        justify-content: flex-start;
+        padding-inline: 1rem;
+      }
+      textarea {
+        min-height: 215px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="portal-shell">
+    <header class="topbar">
+      <div class="nav-brand">
+        <img src="/kiuf-logo.png" alt="KIUF Logotipi" class="nav-logo" width="44" height="44">
+        <div class="nav-brand-text">
+          <span class="nav-brand-title" data-i18n="navTitle">KIUF Anonim Portal</span>
+          <span class="nav-brand-sub" data-i18n="navUniv">Farg‘onadagi Koreya Xalqaro Universiteti</span>
+        </div>
+      </div>
+
+      <div class="lang-switcher" role="group" aria-label="Tilni tanlash / Language / 언어">
+        <button type="button" class="lang-btn" data-lang="uz" aria-pressed="true">
+          <span class="lang-code">UZ</span>
+          <span>O‘zbekcha</span>
+        </button>
+        <button type="button" class="lang-btn" data-lang="ko" aria-pressed="false">
+          <span class="lang-code">KR</span>
+          <span>한국어</span>
+        </button>
+        <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">
+          <span class="lang-code">EN</span>
+          <span>English</span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="card" aria-labelledby="portal-title">
+        <div class="info-pane">
+          <div>
+            <div class="portal-header">
+              <div class="portal-badge" data-i18n="badge">🔒Maxfiy va Anonim</div>
+              <h1 id="portal-title" data-i18n="heading">Shikoyat va Takliflar Portali</h1>
+              <p class="subtitle" data-i18n="subtitle">Fikr-mulohaza, taklif yoki muammolaringizni to‘liq anonim tarzda yuboring</p>
+            </div>
+
+            <div class="anonymity-notice" role="note">
+              <svg class="anonymity-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                <path d="m9 12 2 2 4-4"></path>
+              </svg>
+              <div>
+                <h2 data-i18n="anonTitle">Anonimlik Kafolati</h2>
+                <p data-i18n="anonBody">
+                  Sizning shaxsingiz, IP-manzilingiz, brauzer yoki qurilma ma'lumotlaringiz tizimda umuman saqlanmaydi.
+                  Murojaatingiz faqat mazmuni bilan qabul qilinadi.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <footer class="portal-footer desktop-footer" data-i18n="footer">
+            KIUF — Farg‘onadagi Koreya Xalqaro Universiteti Anonim Murojaatlar Tizimi
+          </footer>
+        </div>
+
+        <div class="form-pane">
+          <form id="feedbackForm" action="/api/feedback" method="POST" novalidate>
+            <fieldset class="type-group">
+              <legend><span data-i18n="typeLegend">Murojaat turi</span> <span aria-hidden="true">*</span></legend>
+              <div class="type-options">
+                <div class="type-option">
+                  <input type="radio" id="type-taklif" name="type" value="Taklif" checked required>
+                  <label for="type-taklif" class="type-label">
+                    <span class="type-emoji" aria-hidden="true">💡</span>
+                    <span data-i18n="typeTaklif">Taklif</span>
+                  </label>
+                </div>
+                <div class="type-option">
+                  <input type="radio" id="type-shikoyat" name="type" value="Shikoyat" required>
+                  <label for="type-shikoyat" class="type-label">
+                    <span class="type-emoji" aria-hidden="true">⚠️</span>
+                    <span data-i18n="typeShikoyat">Shikoyat</span>
+                  </label>
+                </div>
+                <div class="type-option">
+                  <input type="radio" id="type-boshqa" name="type" value="Boshqa" required>
+                  <label for="type-boshqa" class="type-label">
+                    <span class="type-emoji" aria-hidden="true">💬</span>
+                    <span data-i18n="typeBoshqa">Boshqa</span>
+                  </label>
+                </div>
+              </div>
+            </fieldset>
+
+            <div class="form-group">
+              <div class="field-header">
+                <label for="message" class="field-label">
+                  <span data-i18n="messageLabel">Xabar matni</span> <span aria-hidden="true">*</span>
+                </label>
+                <span id="charCount" class="char-counter" aria-live="off">0 / 3000</span>
+              </div>
+              <p id="message-hint" class="hint" data-i18n="messageHint">
+                Kamida 5 ta, ko‘pi bilan 3000 ta belgi kiriting. Shaxsiy ma'lumotlaringizni yozishingiz shart emas.
+              </p>
+              <textarea
+                id="message"
+                name="message"
+                required
+                minlength="5"
+                maxlength="3000"
+                aria-describedby="message-hint"
+                aria-invalid="false"
+                data-error="message-error"
+                placeholder="Murojaatingizni batafsil yozing..."
+              ></textarea>
+              <div id="message-error" class="error-msg">
+                <span role="img" aria-label="Xato">❌</span>
+                <span data-i18n="messageError">Xabar matni kamida 5 ta va ko‘pi bilan 3000 ta belgidan iborat bo‘lishi kerak.</span>
+              </div>
+            </div>
+
+            <button id="submitBtn" type="submit" class="submit-btn" data-i18n="submitBtn">Anonim yuborish</button>
+
+            <div id="statusBanner" class="alert-banner" role="status" aria-live="polite"></div>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <footer class="portal-footer mobile-footer" data-i18n="footer">
+      KIUF — Farg‘onadagi Koreya Xalqaro Universiteti Anonim Murojaatlar Tizimi
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const LANG_KEY = 'kiuf_portal_lang';
+      const TRANSLATIONS = {
+        uz: {
+          pageTitle: 'KIUF Anonim Shikoyat va Takliflar Portali',
+          navTitle: 'KIUF Anonim Portal',
+          navUniv: 'Farg‘onadagi Koreya Xalqaro Universiteti',
+          logoAlt: 'KIUF Logotipi',
+          badge: '100% Maxfiy va Anonim',
+          heading: 'Shikoyat va Takliflar Portali',
+          subtitle: 'Fikr-mulohaza, taklif yoki muammolaringizni to‘liq anonim tarzda yuboring',
+          anonTitle: 'Anonimlik Kafolati',
+          anonBody: 'Sizning shaxsingiz, IP-manzilingiz, brauzer yoki qurilma ma\'lumotlaringiz tizimda umuman saqlanmaydi. Murojaatingiz faqat mazmuni bilan qabul qilinadi.',
+          footer: 'KIUF — Farg‘onadagi Koreya Xalqaro Universiteti Anonim Murojaatlar Tizimi',
+          typeLegend: 'Murojaat turi',
+          typeTaklif: 'Taklif',
+          typeShikoyat: 'Shikoyat',
+          typeBoshqa: 'Boshqa',
+          messageLabel: 'Xabar matni',
+          messageHint: 'Kamida 5 ta, ko‘pi bilan 3000 ta belgi kiriting. Shaxsiy ma\'lumotlaringizni yozishingiz shart emas.',
+          messagePlaceholder: 'Murojaatingizni batafsil yozing...',
+          messageError: 'Xabar matni kamida 5 ta va ko‘pi bilan 3000 ta belgidan iborat bo‘lishi kerak.',
+          customMinError: 'Kamida 5 ta belgi kiriting.',
+          submitBtn: 'Anonim yuborish',
+          submittingBtn: 'Yuborilmoqda...',
+          successMsg: 'Murojaatingiz anonim tarzda qabul qilindi!',
+          rateLimitMsg: 'Juda ko‘p murojaat yuborildi. Iltimos, birozdan so‘ng qayta urinib ko‘ring.',
+          genericError: 'Murojaatni yuborishda xatolik yuz berdi.',
+          networkError: 'Server bilan bog‘lanishda xatolik yuz berdi. Qayta urinib ko‘ring.',
+        },
+        ko: {
+          pageTitle: 'KIUF 익명 건의 및 불만 접수 포털',
+          navTitle: 'KIUF 익명 포털',
+          navUniv: '페르가나 한국국제대학교',
+          logoAlt: 'KIUF 로고',
+          badge: '🔒 비밀 보장 및 익명',
+          heading: '익명 건의 및 불만 접수 포털',
+          subtitle: '학교 발전을 위한 의견, 제안 또는 불편 사항을 완전 익명으로 보내주세요',
+          anonTitle: '익명성 보장',
+          anonBody: '작성자의 신원, IP 주소, 브라우저 또는 기기 정보는 시스템에 전혀 저장되지 않습니다. 오직 작성하신 내용만 전달됩니다.',
+          footer: 'KIUF — 페르가나 한국국제대학교 익명 소통 시스템',
+          typeLegend: '문의 유형',
+          typeTaklif: '제안',
+          typeShikoyat: '불만 / 건의',
+          typeBoshqa: '기타',
+          messageLabel: '내용',
+          messageHint: '최소 5자 이상, 최대 3,000자까지 입력할 수 있습니다. 개인정보를 적지 마세요.',
+          messagePlaceholder: '전달하고 싶은 내용을 자세히 작성해 주세요...',
+          messageError: '내용은 5자 이상 3,000자 이하로 입력해야 합니다.',
+          customMinError: '최소 5자 이상 입력해 주세요.',
+          submitBtn: '익명으로 제출하기',
+          submittingBtn: '전송 중...',
+          successMsg: '귀하의 의견이 익명으로 안전하게 접수되었습니다!',
+          rateLimitMsg: '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.',
+          genericError: '접수 중 오류가 발생했습니다.',
+          networkError: '서버 연결에 실패했습니다. 다시 시도해 주세요.',
+        },
+        en: {
+          pageTitle: 'KIUF Anonymous Complaints & Suggestions Portal',
+          navTitle: 'KIUF Anonymous Portal',
+          navUniv: 'Korea International University in Ferghana',
+          logoAlt: 'KIUF Logo',
+          badge: '🔒Private & Anonymous',
+          heading: 'Complaints & Suggestions Portal',
+          subtitle: 'Submit your feedback, suggestions, or concerns completely anonymously',
+          anonTitle: 'Anonymity Guaranteed',
+          anonBody: 'Your identity, IP address, browser, or device metadata are never logged or stored. Only the content of your message is received.',
+          footer: 'KIUF — Korea International University in Ferghana Anonymous Portal',
+          typeLegend: 'Feedback Type',
+          typeTaklif: 'Suggestion',
+          typeShikoyat: 'Complaint',
+          typeBoshqa: 'Other',
+          messageLabel: 'Message',
+          messageHint: 'Enter between 5 and 3,000 characters. No personal information is needed.',
+          messagePlaceholder: 'Write your message in detail...',
+          messageError: 'Message must be between 5 and 3,000 characters.',
+          customMinError: 'Please enter at least 5 characters.',
+          submitBtn: 'Submit Anonymously',
+          submittingBtn: 'Submitting...',
+          successMsg: 'Your message has been received anonymously!',
+          rateLimitMsg: 'Too many submissions. Please try again later.',
+          genericError: 'An error occurred while submitting your message.',
+          networkError: 'Unable to reach the server. Please try again.',
+        },
+      };
+
+      let currentLang = localStorage.getItem(LANG_KEY);
+      if (!TRANSLATIONS[currentLang]) currentLang = 'uz';
+
+      function t(key) {
+        return (TRANSLATIONS[currentLang] && TRANSLATIONS[currentLang][key]) || TRANSLATIONS.uz[key] || '';
+      }
+
+      const form = document.getElementById('feedbackForm');
+      const messageInput = document.getElementById('message');
+      const charCount = document.getElementById('charCount');
+      const submitBtn = document.getElementById('submitBtn');
+      const statusBanner = document.getElementById('statusBanner');
+      const logoImg = document.querySelector('.nav-logo');
+      const langButtons = document.querySelectorAll('.lang-btn');
+
+      const supportsUserInvalid = CSS.supports('selector(:user-invalid)');
+      const dirtyState = new WeakMap();
+      const announced = new WeakSet();
+
+      const announcer = document.createElement('div');
+      announcer.setAttribute('aria-live', 'polite');
+      announcer.className = 'visually-hidden';
+      document.body.append(announcer);
+      let announceTimer;
+
+      function applyLanguage(lang) {
+        if (!TRANSLATIONS[lang]) return;
+        currentLang = lang;
+        localStorage.setItem(LANG_KEY, lang);
+        document.documentElement.lang = lang;
+        document.title = t('pageTitle');
+        if (logoImg) logoImg.alt = t('logoAlt');
+
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.dataset.i18n;
+          el.textContent = t(key);
+        });
+
+        messageInput.placeholder = t('messagePlaceholder');
+
+        langButtons.forEach((btn) => {
+          btn.setAttribute('aria-pressed', String(btn.dataset.lang === lang));
+        });
+
+        // Refresh custom validity text if currently invalid
+        validateMessageValue();
+      }
+
+      langButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          clearBanner();
+          applyLanguage(btn.dataset.lang);
+        });
+      });
+
+      function linkError(el, shown) {
+        const errorId = el.dataset.error;
+        if (!errorId) return;
+        const ids = (el.getAttribute('aria-describedby') || '')
+          .split(/\s+/)
+          .filter((id) => id && id !== errorId);
+        if (shown) ids.push(errorId);
+        if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
+        else el.removeAttribute('aria-describedby');
+      }
+
+      function validateMessageValue() {
+        const trimmedLen = messageInput.value.trim().length;
+        if (trimmedLen > 0 && trimmedLen < 5) {
+          messageInput.setCustomValidity(t('customMinError'));
+        } else {
+          messageInput.setCustomValidity('');
+        }
+      }
+
+      function syncFieldState(el, announce) {
+        if (el !== messageInput) return;
+        validateMessageValue();
+        let isInvalid;
+        if (supportsUserInvalid) {
+          isInvalid = el.matches(':user-invalid');
+        } else {
+          const state = dirtyState.get(el);
+          isInvalid = Boolean(state && state.hasBlurred && !el.validity.valid);
+          el.classList.toggle('user-invalid-fallback', isInvalid);
+          el.classList.toggle('user-valid-fallback', Boolean(state && state.hasBlurred && el.validity.valid));
+        }
+
+        if (isInvalid) {
+          el.setAttribute('aria-invalid', 'true');
+          linkError(el, true);
+          if (announce && !announced.has(el)) {
+            announced.add(el);
+            clearTimeout(announceTimer);
+            announcer.textContent = '';
+            announceTimer = setTimeout(() => {
+              announcer.textContent = t('messageError');
+            }, 350);
+          }
+        } else {
+          el.setAttribute('aria-invalid', 'false');
+          linkError(el, false);
+          announced.delete(el);
+          clearTimeout(announceTimer);
+          announcer.textContent = '';
+        }
+      }
+
+      function updateCharCounter() {
+        charCount.textContent = messageInput.value.length + ' / 3000';
+      }
+
+      function showBanner(type, text) {
+        statusBanner.className = 'alert-banner show ' + type;
+        statusBanner.textContent = (type === 'success' ? '✅ ' : '❌ ') + text;
+      }
+
+      function clearBanner() {
+        statusBanner.className = 'alert-banner';
+        statusBanner.textContent = '';
+      }
+
+      messageInput.addEventListener('input', () => {
+        updateCharCounter();
+        const state = dirtyState.get(messageInput) || { hasInteracted: false, hasBlurred: false };
+        state.hasInteracted = true;
+        dirtyState.set(messageInput, state);
+        if (messageInput.getAttribute('aria-invalid') === 'true' || !supportsUserInvalid) {
+          syncFieldState(messageInput, false);
+        }
+      });
+
+      messageInput.addEventListener('blur', () => {
+        const state = dirtyState.get(messageInput) || { hasInteracted: false, hasBlurred: false };
+        if (state.hasInteracted) {
+          state.hasBlurred = true;
+          dirtyState.set(messageInput, state);
+          syncFieldState(messageInput, true);
+        }
+      });
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearBanner();
+        validateMessageValue();
+
+        if (!form.checkValidity()) {
+          dirtyState.set(messageInput, { hasInteracted: true, hasBlurred: true });
+          announced.add(messageInput);
+          syncFieldState(messageInput, false);
+          messageInput.focus();
+          return;
+        }
+
+        const selectedType = form.querySelector('input[name="type"]:checked')?.value || 'Taklif';
+        const messageText = messageInput.value.trim();
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = t('submittingBtn');
+
+        try {
+          const response = await fetch('/api/feedback', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              type: selectedType,
+              message: messageText,
+            }),
+          });
+
+          const data = await response.json().catch(() => ({}));
+
+          if (response.status === 429) {
+            showBanner('error', t('rateLimitMsg'));
+            return;
+          }
+
+          if (!response.ok || !data.success) {
+            showBanner('error', currentLang === 'uz' && data.message ? data.message : t('genericError'));
+            return;
+          }
+
+          showBanner('success', t('successMsg'));
+          form.reset();
+          dirtyState.delete(messageInput);
+          messageInput.classList.remove('user-invalid-fallback', 'user-valid-fallback');
+          syncFieldState(messageInput, false);
+          updateCharCounter();
+        } catch (_err) {
+          showBanner('error', t('networkError'));
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = t('submitBtn');
+        }
+      });
+
+      applyLanguage(currentLang);
+      updateCharCounter();
+    })();
+  </script>
+</body>
+</html>
