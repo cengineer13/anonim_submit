@@ -921,9 +921,14 @@
               <div class="panel-card">
                 <h3 style="margin-top:0;">Xavfsizlik va Spam Cheklovi</h3>
                 <div class="field">
-                  <label for="setRateLimit">15 daqiqalik spam cheklovi (maksimal so‘rovlar soni)</label>
+                  <label for="setRateWindow">Vaqt oralig‘i (daqiqa)</label>
+                  <input id="setRateWindow" type="number" min="1" max="1440" class="input-control" required>
+                </div>
+                <div class="field">
+                  <label for="setRateLimit">Shu vaqt ichida maksimal so‘rovlar soni</label>
                   <input id="setRateLimit" type="number" min="1" max="1000" class="input-control" required>
                 </div>
+                <div id="rateLimitHint" style="font-size:0.8rem; color:var(--muted);"></div>
               </div>
 
               <div class="panel-card">
@@ -1767,6 +1772,16 @@
         settingsAlert.hidden = false;
       }
 
+      function updateRateLimitHint() {
+        const minutes = document.getElementById('setRateWindow').value || '…';
+        const max = document.getElementById('setRateLimit').value || '…';
+        document.getElementById('rateLimitHint').textContent =
+          'Saytda bitta IP manzildan ' + minutes + ' daqiqada ko‘pi bilan ' + max + ' ta murojaat yuborish mumkin.';
+      }
+      ['setRateWindow', 'setRateLimit'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', updateRateLimitHint);
+      });
+
       function fillSettingsForm(settings) {
         document.getElementById('setTelegramEnabled').checked = Boolean(settings.telegram_enabled);
         const tokenInput = document.getElementById('setTelegramToken');
@@ -1785,6 +1800,8 @@
         document.getElementById('botApiHint').textContent =
           'API manzili: ' + window.location.origin + '/api/bot/feedback';
         document.getElementById('setRateLimit').value = String(settings.rate_limit_max || 5);
+        document.getElementById('setRateWindow').value = String(settings.rate_limit_window_minutes || 15);
+        updateRateLimitHint();
         document.getElementById('setUsername').value = settings.admin_username || '';
         document.getElementById('setAdminPath').value = settings.admin_path || '';
         document.getElementById('adminPathHint').textContent =
@@ -1818,6 +1835,7 @@
           telegram_admin_ids: document.getElementById('setTelegramAdminIds').value.trim(),
           bot_api_enabled: document.getElementById('setBotApiEnabled').checked,
           bot_api_token: document.getElementById('setBotApiToken').value.trim(),
+          rate_limit_window_minutes: Number(document.getElementById('setRateWindow').value),
           rate_limit_max: Number(document.getElementById('setRateLimit').value),
         };
 

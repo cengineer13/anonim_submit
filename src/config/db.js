@@ -122,6 +122,12 @@ async function initDB() {
         ADD COLUMN IF NOT EXISTS telegram_admin_ids TEXT NOT NULL DEFAULT '';
     `);
 
+    // Period in which one visitor may send rate_limit_max feedbacks
+    await client.query(`
+      ALTER TABLE settings
+        ADD COLUMN IF NOT EXISTS rate_limit_window_minutes INTEGER NOT NULL DEFAULT 15;
+    `);
+
     const existing = await client.query('SELECT id FROM settings WHERE id = 1');
     if (existing.rows.length === 0) {
       const initialPassword = process.env.INITIAL_ADMIN_PASSWORD;

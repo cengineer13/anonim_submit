@@ -13,9 +13,9 @@ function escapeHtml(text) {
 function getHeaderByType(type) {
   switch (type) {
     case 'Shikoyat':
-      return '⚠️ Yangi Shikoyat';
+      return '⚠️ Shikoyat';
     case 'Taklif':
-      return '💡 Yangi Taklif';
+      return '💡 Taklif';
     case 'Boshqa':
     default:
       return '💬 Boshqa murojaat';
@@ -73,6 +73,9 @@ function callTelegram(token, method, payload, { timeout = 8000, signal } = {}) {
   });
 }
 
+// First line of every group message: separates it from the buttons of the previous one
+const MESSAGE_SEPARATOR = '━'.repeat(16);
+
 // Button codes used in callback_data ("fb:<id>:<code>")
 const ACTION_STATUSES = {
   r: 'Ko‘rib chiqildi',
@@ -96,6 +99,7 @@ function buildActionKeyboard({ id, status }) {
  */
 function buildFeedbackMessage(feedback, withActions) {
   const lines = [
+    MESSAGE_SEPARATOR,
     `<b>${escapeHtml(getHeaderByType(feedback.type))}</b>`,
     `🕒 <b>Vaqt (GMT+5):</b> ${escapeHtml(formatTashkentDateTime(feedback.created_at))}`,
     `📍 <b>Manba:</b> ${feedback.source === 'bot' ? '🤖 Bot' : '🌐 Sayt'}`,

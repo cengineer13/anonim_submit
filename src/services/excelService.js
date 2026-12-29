@@ -3,6 +3,7 @@ const { formatTashkentDateTime } = require('./timeService');
 
 /**
  * Estimates row height in points for wrapped text in column width ~65.
+ * Excel does not allow rows higher than 409 points.
  */
 function calculateRowHeight(text) {
   const str = String(text || '');
@@ -11,7 +12,7 @@ function calculateRowHeight(text) {
   for (const p of paragraphs) {
     totalLines += Math.max(1, Math.ceil(p.length / 58));
   }
-  return Math.max(24, totalLines * 16 + 10);
+  return Math.min(409, Math.max(24, totalLines * 16 + 10));
 }
 
 /**

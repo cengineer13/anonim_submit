@@ -23,7 +23,7 @@ const {
   assertBotCanPoll,
 } = require('../services/telegramService');
 const { generateFeedbackExcelBuffer } = require('../services/excelService');
-const { setCachedRateLimitMax } = require('../middlewares/rateLimiter');
+const { applyRateLimitSettings } = require('../middlewares/rateLimiter');
 const { isValidAdminPath, setCachedAdminPath } = require('../services/adminPathService');
 const {
   isValidBotToken,
@@ -34,6 +34,8 @@ const { setFeedbackStatus } = require('../services/feedbackService');
 const { parseAdminIds, refreshTelegramActions } = require('../services/telegramActionsService');
 
 const USERNAME_REGEX = /^[A-Za-z0-9._@-]{3,50}$/;
+const MAX_ID = 2147483647; // PostgreSQL INTEGER
+const MAX_PAGE = 1000000;
 const MIN_PASSWORD_LENGTH = 8;
 const REPORT_PREVIEW_LIMIT = 500;
 
@@ -59,6 +61,7 @@ function toPublicSettings(row) {
     telegram_bot_token_masked: maskToken(row.telegram_bot_token),
     telegram_chat_id: row.telegram_chat_id,
     rate_limit_max: row.rate_limit_max,
+    rate_limit_window_minutes: row.rate_limit_window_minutes,
     admin_username: row.admin_username,
     admin_path: row.admin_path,
     bot_api_enabled: row.bot_api_enabled,
@@ -134,7 +137,9 @@ function buildListFilter(query) {
   }
 
   if (typeof search === 'string' && search.trim()) {
-    conditions.push(`message ILIKE '%' || ${addParam(search.trim())} || '%'`);
+    // % and _ are searched literally, not as wildcards
+    const pattern = `%${search.trim().replace(/[\\%_]/g, '\\$&')}%`;
+    conditions.push(`message ILIKE ${addParam(pattern)}`);
   }
 
   const validStart = isValidIsoDate(startDate) ? startDate : null;
@@ -180,7 +185,7 @@ async function getFeedbacks(req, res, next) {
   try {
     const { page: rawPage = '1', limit: rawLimit = '20' } = req.query;
 
-    const page = Math.max(1, parseInt(rawPage, 10) || 1);
+    const page = Math.min(MAX_PAGE, Math.max(1, parseInt(rawPage, 10) || 1));
     const limit = Math.min(100, Math.max(1, parseInt(rawLimit, 10) || 20));
     const offset = (page - 1) * limit;
 
@@ -240,7 +245,7 @@ async function getFeedbacks(req, res, next) {
 async function updateFeedbackStatus(req, res, next) {
   try {
     const id = parseInt(req.params.id, 10);
-    if (!Number.isInteger(id) || id <= 0) {
+    if (!Number.isInteger(id) || id <= 0 || id > MAX_ID) {
       return res.status(400).json({
         success: false,
         message: 'Murojaat ID si noto‘g‘ri.',
@@ -294,7 +299,7 @@ async function deleteFeedbacks(req, res, next) {
         Array.isArray(ids) &&
         ids.length > 0 &&
         ids.length <= 100 &&
-        ids.every((id) => Number.isInteger(id) && id > 0 && id <= 2147483647);
+        ids.every((id) => Number.isInteger(id) && id > 0 && id <= MAX_ID);
       if (!validIds) return fail(400, 'O‘chirish uchun murojaatlarni tanlang.');
       const { rowCount } = await pool.query(
         'DELETE FROM feedbacks WHERE id = ANY($1::int[]) AND status = $2',
@@ -497,7 +502,7 @@ async function getSettings(_req, res, next) {
     const { rows } = await pool.query(
       `SELECT telegram_enabled, telegram_bot_token, telegram_chat_id, rate_limit_max,
               admin_username, admin_path, bot_api_enabled, bot_api_token_hint,
-              telegram_admin_ids
+              telegram_admin_ids, rate_limit_window_minutes
        FROM settings
        WHERE id = 1`
     );
@@ -532,6 +537,7 @@ async function updateSettings(req, res, next) {
       telegram_bot_token,
       telegram_chat_id,
       rate_limit_max,
+      rate_limit_window_minutes,
       bot_api_enabled,
       bot_api_token,
       telegram_admin_ids,
@@ -618,6 +624,18 @@ async function updateSettings(req, res, next) {
       }
       nextRateLimit = parsed;
     }
+    let nextRateWindow = current.rate_limit_window_minutes;
+    if (
+      rate_limit_window_minutes !== undefined &&
+      rate_limit_window_minutes !== null &&
+      rate_limit_window_minutes !== ''
+    ) {
+      const parsed = Number(rate_limit_window_minutes);
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > 1440) {
+        return fail('Spam cheklovi vaqti 1 dan 1440 daqiqagacha (24 soat) butun son bo‘lishi kerak.');
+      }
+      nextRateWindow = parsed;
+    }
 
     let nextBotTokenHash = current.bot_api_token_hash;
     let nextBotTokenHint = current.bot_api_token_hint;
@@ -673,11 +691,12 @@ async function updateSettings(req, res, next) {
            bot_api_enabled = $9,
            bot_api_token_hash = $10,
            bot_api_token_hint = $11,
-           telegram_admin_ids = $12
+           telegram_admin_ids = $12,
+           rate_limit_window_minutes = $13
        WHERE id = 1
        RETURNING telegram_enabled, telegram_bot_token, telegram_chat_id, rate_limit_max,
                  admin_username, admin_path, bot_api_enabled, bot_api_token_hint,
-                 telegram_admin_ids`,
+                 telegram_admin_ids, rate_limit_window_minutes`,
       [
         nextUsername,
         nextPasswordHash,
@@ -691,10 +710,11 @@ async function updateSettings(req, res, next) {
         nextBotTokenHash,
         nextBotTokenHint,
         nextAdminIds,
+        nextRateWindow,
       ]
     );
 
-    setCachedRateLimitMax(nextRateLimit);
+    applyRateLimitSettings({ max: nextRateLimit, windowMinutes: nextRateWindow });
     setCachedAdminPath(nextAdminPath);
     await refreshTelegramActions();
 

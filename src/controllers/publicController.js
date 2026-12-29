@@ -18,6 +18,14 @@ async function submitFeedback(req, res, next) {
       });
     }
 
+    if (message.includes('\0')) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_MESSAGE',
+        message: 'Murojaat matnida ruxsat etilmagan belgi bor.',
+      });
+    }
+
     if (message.length < 5 || message.length > 3000) {
       return res.status(400).json({
         success: false,

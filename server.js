@@ -3,7 +3,7 @@ require('dotenv').config();
 const path = require('path');
 const express = require('express');
 const { pool, initDB } = require('./src/config/db');
-const { getDynamicRateLimitMax } = require('./src/middlewares/rateLimiter');
+const { loadRateLimitSettings } = require('./src/middlewares/rateLimiter');
 const { loadAdminPath, getAdminPath } = require('./src/services/adminPathService');
 const {
   refreshTelegramActions,
@@ -16,6 +16,8 @@ const botRoutes = require('./src/routes/botRoutes');
 
 const app = express();
 const PORT = parseInt(process.env.PORT, 10) || 4005;
+// Only the local nginx proxy may connect; a direct client could fake X-Forwarded-For
+const HOST = process.env.HOST || '127.0.0.1';
 const ADMIN_PAGE = path.join(__dirname, 'views', 'admin.html');
 
 app.set('trust proxy', 1);
@@ -66,7 +68,12 @@ app.use((_req, res) => {
 });
 
 app.use((err, _req, res, _next) => {
-  if (err.type === 'entity.parse.failed' || err.type === 'entity.too.large') {
+  // 22021: PostgreSQL cannot store the text (e.g. it contains a null character)
+  if (
+    err.type === 'entity.parse.failed' ||
+    err.type === 'entity.too.large' ||
+    err.code === '22021'
+  ) {
     return res.status(400).json({
       success: false,
       message: 'So‘rov ma’lumotlari noto‘g‘ri.',
@@ -85,11 +92,11 @@ async function startServer() {
       throw new Error('JWT_SECRET muhit o‘zgaruvchisi .env faylida ko‘rsatilmagan.');
     }
     await initDB();
-    await getDynamicRateLimitMax();
+    await loadRateLimitSettings();
     await loadAdminPath();
     await startAutoArchive();
     await refreshTelegramActions();
-    const server = app.listen(PORT, () => {
+    const server = app.listen(PORT, HOST, () => {
       console.log(`KIUF Anonim Portal serveri http://localhost:${PORT} portida ishga tushdi.`);
       console.log(`Admin panel manzili: /${getAdminPath()}`);
     });
